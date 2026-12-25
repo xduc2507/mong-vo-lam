@@ -5364,7 +5364,7 @@
             send(ws, "NotifyNextLogonSuccess", { ErrorCode: 0, ErrorMessage: null });
           },
           RequestGetInfo(ws, d) {
-            globalThis.__moc = { gia: giaCuongHoa, minh: doiMinh, db };
+            globalThis.__moc = { gia: giaCuongHoa, minh: doiMinh, db, nap: loadDb };
             try {
               if (db.user.LuanKiem && db.user.HeroList.length) {
                 lkRec();
@@ -7878,7 +7878,32 @@
       const t = "Notify" + m.slice(7);
       return (L.find((x) => x.m === t) || L.find((x) => x.m.startsWith(t)) || L[0] || { d: { ErrorCode: 1, ErrorMessage: "Không có trả lời" } }).d;
     };
+    const T = "choithu.json", O = globalThis.__o;
+    const moi = () => {
+      const c = O[T], b = O[T + ".bak"];
+      delete O[T];
+      delete O[T + ".bak"];
+      try {
+        return JSON.parse(JSON.stringify(globalThis.__moc.nap().user));
+      } finally {
+        if (c !== void 0) O[T] = c;
+        if (b !== void 0) O[T + ".bak"] = b;
+      }
+    };
+    const thay = (s) => {
+      const d = globalThis.__moc.db, c = O[T];
+      O[T] = JSON.stringify(s);
+      try {
+        d.user = globalThis.__moc.nap().user;
+      } catch (e) {
+        O[T] = c;
+        throw e;
+      }
+      d.save();
+    };
     return {
+      moi,
+      thay,
       goi,
       nguoi() {
         return JSON.parse(JSON.stringify(globalThis.__moc.db.user));

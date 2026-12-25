@@ -64,3 +64,15 @@ input{font:600 20px A,serif;color:#43352f;border:2px solid #cdbfa8;border-radius
 .oq{display:inline-flex;align-items:center;gap:4px}.chuaCo .dd{filter:grayscale(1);opacity:.5}
 .chonN{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.chonN button{height:48px;border-radius:14px 5px;background:#f1eadc;text-align:center;font-weight:600}.chonN .nay{background:#357f4b;color:#fff}
 @media(min-width:760px){body{background:#cfe3c4 url(a/nen-rong.webp) center/cover fixed}}
+
+/* tai khoan */
+.tk{position:absolute;left:0;top:0;width:463px;height:var(--h);transform-origin:0 0;z-index:25;overflow:hidden auto;overscroll-behavior:contain;font-size:18px}
+.tkt{min-height:100%;display:flex;flex-direction:column}.tk h1{font:italic 800 54px/1.1 A,serif;text-align:center;padding:34px 0 20px;color:#43352f;text-shadow:0 0 12px #fffaf0,0 0 24px #fffaf0,0 0 32px #fffaf0}
+.tkh{margin-top:auto;background:#f4efe6;border-top:2px solid #e8973a;border-radius:26px 26px 0 0;padding:20px 22px calc(18px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:13px;box-shadow:0 -4px 20px #43352f24;animation:len .22s cubic-bezier(.2,.8,.3,1)}
+.tk h2{text-align:center;font-size:32px;outline:0}.tk form{display:grid;gap:13px}.o_{display:grid;gap:5px}.o_ label{font-weight:600;color:#6b5a51}
+.vo{display:flex;background:#fff;border:2px solid #cdbfa8;border-radius:16px 5px}.vo:focus-within{border-color:#357f4b}.vo.sai{border-color:#b83a24}.vo input{flex:1;min-width:0;border:0;background:none;height:54px}.vo input::-ms-reveal{display:none}
+.hien{flex:none;min-width:72px;text-align:center;font-weight:600;color:#2a7241}.tk .loi{background:#fbe1d9;color:#8a2513;border-radius:12px 4px;padding:8px 13px;line-height:1.3}.tk .loi:empty{display:none}
+.tk .nut{width:100%}.tk button:disabled{opacity:.6;cursor:default}.chu_{display:block;width:100%;min-height:48px;margin:-3px 0;text-align:center;font-weight:600;color:#2a7241}.chu_.do_{color:#a5301c}
+.nho_{color:#5a4b40;text-wrap:pretty}.ai_{background:#fffdf8;border-radius:18px 6px;padding:12px 18px;text-align:center}.ai_ b{display:block;font-size:25px;overflow-wrap:anywhere}.ai_ .xau{color:#a5301c;font-weight:600}
+#khung:has(.tk) #app{visibility:hidden}#khung .bao{visibility:visible}
+@media(prefers-reduced-motion:reduce){.tkh{animation:none}}
