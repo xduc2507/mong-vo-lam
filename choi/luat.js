@@ -1379,6 +1379,9 @@
   var require_handlers = __commonJS({
     "handlers.js"(exports, module) {
       require_gio_vn();
+      var DE_AI = [0.4, 0.85, 0.85, 0.85, 0.85, 0.85, 0.8, 0.75, 0.65, 0.6];
+      var heSoDe = (i) => DE_AI[i] ?? 0.5;
+      globalThis.heSoDe = heSoDe;
       var fs = require_fs();
       var path = require_path();
       var ACC = String(globalThis.__mvlAcc || "test1").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24) || "test1";
@@ -5891,7 +5894,7 @@
               db.save();
             }
             const me = doiMinh();
-            const foes = doiDich(nv.DoiHinh, (gh.HeSoSucManh || 1) * ((d.GiangHoIdx | 0) === 0 && !d.GiangHoTinhAnh ? 0.4 : 1));
+            const foes = doiDich(nv.DoiHinh, (gh.HeSoSucManh || 1) * (d.GiangHoTinhAnh ? 1 : heSoDe(d.GiangHoIdx | 0)));
             let testBatch = null;
             if (GM && GM.TestVC && me[0]) {
               const all = Object.keys(cfgVC()).filter((k) => cfgVC()[k].LoaiSach === "CHIEU_THUC");
