@@ -1,5 +1,5 @@
 // Dien lai tran danh do luat goc tinh (BattleReplay: SpawnInfoList + States) bang canh 3D
-{const KX=.72,KZ=.56,ST={IDLE:1,THUONG:2,CHIEU:3,NIEM:4,DI:5,CHET:6,CHOANG:7,DINH:8};
+{const KX=.72,KZ=.56,TO=1.25,GAN=1.1,ST={IDLE:1,THUONG:2,CHIEU:3,NIEM:4,DI:5,CHET:6,CHOANG:7,DINH:8};
 const DAU={2:'khoa',3:'mau',4:'doc',5:'phong',6:'yeu',7:'pha',8:'chay',13:'cham',15:'hut',16:'tang',61:'thu',39:'thu'};
 const KHOI=[[[1],'EFF_CHOANG'],[[39],'EFF_HO_THE'],[[3],'EFF_XUAT_HUYET'],[[4],'EFF_TRUNG_DOC'],[[8],'EFF_TAU_HOA']];
 window.maMau=c=>{if(!c)return null;const a=c.toLowerCase(),b=c.slice(3).toLowerCase();return coMau(a)?a:coMau(b)?b:null};
@@ -12,7 +12,7 @@ window.dungTran=(rep,{xong,chieu,dauNoi})=>{
  const H=new Map(),cho=[],sau=[],datSau=(s,f)=>sau.push([t+s,f]),tre=new Map();let t=0,i=0,het=false,nghi=0;
  const S=rep.States.filter(s=>s.T!==undefined),cuoi=(S.at(-1)?.T||0);
  const P=(x,z)=>new T.Vector3(Math.max(-3.9,Math.min(3.9,x*KX)),0,Math.max(-4.3,Math.min(4.5,z*KZ)));
- const dung=(ma,ben,x,z,vk)=>{const q=new C.Quan(ma,{ben,gia:1,danh:true});q.g.position.copy(P(x,z));q.goc=q.gocT=ben?0:Math.PI;ganVK(q,vk);return q};
+ const dung=(ma,ben,x,z,vk)=>{const q=new C.Quan(ma,{ben,gia:1,danh:true,to:TO});q.v.scale.setScalar(1.12);q.g.position.copy(P(x,z));q.goc=q.gocT=ben?0:Math.PI;ganVK(q,vk);return q};
  for(const s of rep.SpawnInfoList){const ma=maMau(s.Name);if(!ma)continue;const ben=s.TeamID,q=s.DuBi?null:dung(ma,ben,s.PosX,s.PosZ,s.VK);
   const h={id:s.HID,ten:s.Name,ma,ben,q,hp:s.HP,hm:s.HPMax,mp:s.MP,mm:s.MPMax,hu:new Map(),duong:[[0,s.PosX,s.PosZ,0]],vet:P(s.PosX,s.PosZ),as:s.AS,du:!!s.DuBi,vk:s.VK};H.set(s.HID,h);}
  for(const s of S){const d=s.SD;if(!d||d.X===undefined)continue;H.get(d.HID)?.duong.push([s.T,d.X,d.Z,d.S===ST.DI])}
@@ -51,7 +51,10 @@ window.dungTran=(rep,{xong,chieu,dauNoi})=>{
  const V={H,rep,get t(){return t},get cuoi(){return cuoi},
   buoc(dt){if(het)return;t+=dt;for(let k=sau.length;k--;)if(sau[k][0]<=t)sau.splice(k,1)[0][1]();while(i<S.length&&S[i].T<=t){const s=S[i++];if(!s.da)xuLy(s)}
    cho.sort((a,b)=>a[0]-b[0]);while(cho.length&&cho[0][0]<=t){const[,s,v]=cho.shift();xuLy(s,v)}
-   for(const h of H.values()){if(!song(h))continue;const[x,z,di]=oDau(h),q=h.q,p=q.g.position,e=P(x,z),d=e.clone().sub(p),l=Math.hypot(d.x,d.z);
+   // chi tach hinh cho khoi chong len nhau, vi tri that trong luat giu nguyen
+   const DS=[...H.values()].filter(song);for(const h of DS){const[x,z,di]=oDau(h);h.di=di;h.e=P(x,z)}
+   for(let n=0;n<3;n++)for(let a=0;a<DS.length;a++)for(let b=a+1;b<DS.length;b++){const A=DS[a],K=DS[b],x=K.e.x-A.e.x,z=K.e.z-A.e.z,l=Math.hypot(x,z*.85);if(l>=GAN)continue;const f=(GAN-l)/2,u=l>.02?x/l:a%2?1:-1,v=l>.02?z/l:0;A.e.x-=u*f;A.e.z-=v*f;K.e.x+=u*f;K.e.z+=v*f}
+   for(const h of DS){const di=h.di,q=h.q,p=q.g.position,e=h.e,d=e.clone().sub(p),l=Math.hypot(d.x,d.z);
     if(!(q.vo>0)&&l>.003){const b=Math.min(l,dt*Math.max(2.6,l*6));p.x+=d.x/l*b;p.z+=d.z/l*b;if(l>.05&&!h.liet){if(di)q.nhin(e);if(di&&q.ten==='dung')q.choi('chay')}}
     if(!di&&q.ten==='chay'&&l<.06)q.choi('dung');
     q.tt={dau:[...new Set([...h.hu.values()].map(k=>DAU[k]).filter(Boolean))].slice(0,2),choang:[...h.hu.values()].includes(1),m:Math.max(0,Math.min(1,h.hp/h.hm)),mm:h.hm,nl:h.mp/h.mm,kh:0,phong:[...h.hu.values()].includes(5),do:[]}}

@@ -3325,7 +3325,7 @@
           const u = db.user, L = u.LuanKiem;
           u.LKsv = u.LKsv || {};
           if (!(L.Hang >= 1)) L.Hang = LK_MAX;
-          const ngay = (/* @__PURE__ */ new Date()).toLocaleDateString("sv");
+          const ngay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
           if (u.LKsv.ngay !== ngay) {
             u.LKsv.ngay = ngay;
             L.LuotLuanKiem = 0;
@@ -3561,7 +3561,7 @@
         const BC_ID0 = 2e6;
         const bcLuotVip = (v) => v < 4 ? 6 : v >= 13 ? 11 : [7, 7, 8, 8, 9, 9, 9, 10, 10][v - 4];
         function bcRec() {
-          const u = db.user, ngay = (/* @__PURE__ */ new Date()).toLocaleDateString("sv");
+          const u = db.user, ngay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
           u.BCsv = u.BCsv || {};
           if (u.BCsv.ngay !== ngay) {
             u.BCsv.ngay = ngay;

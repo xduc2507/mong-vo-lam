@@ -2,8 +2,8 @@
 (typeof window==='undefined'?globalThis:window).PB={nay:'1.0',
  // so, ten, ngay theo dung cac ban cua game goc. ai = so ai hanh tau mo toi ban do
  ban:[
-  {so:'1.0',ten:'Mở giang hồ',ngay:'01/10/2014',ai:40,nd:'Lục đại phái, đệ tử lúc mở game và 40 ải đầu',co:['hanhTau','deTu','vocong','trangBi','duyen','tranHinh','cho','thachDau','batCoc','dietMa','qua','thu','ban','chat'],nv:[]},
-  {so:'1.1',ten:'Vạn dặm chiêu mộ',ngay:'09/10/2014',ai:40,nd:'Đợt cao thủ đầu tiên vào chợ và các bài thử sức',co:['boiDuong','luanKiem','hacMocNhai','camDia'],nv:['NV_QUACH_TINH','NV_CUU_MA_TRI','NV_HOANG_DUNG','NV_VUONG_NGU_YEN','NV_HU_TRUC','NV_DUONG_QUA','NV_THIEN_SON_DONG_LAO','NV_YEU_NGUYET']},
+  {so:'1.0',ten:'Mở giang hồ',ngay:'01/10/2014',ai:40,nd:'Lục đại phái, đệ tử lúc mở game và 40 ải đầu',co:['hanhTau','deTu','vocong','trangBi','duyen','tranHinh','cho','thachDau','batCoc','dietMa','qua','thu','ban','chat','boiDuong'],nv:[]},
+  {so:'1.1',ten:'Vạn dặm chiêu mộ',ngay:'09/10/2014',ai:40,nd:'Đợt cao thủ đầu tiên vào chợ và các bài thử sức',co:['luanKiem','hacMocNhai','camDia'],nv:['NV_QUACH_TINH','NV_CUU_MA_TRI','NV_HOANG_DUNG','NV_VUONG_NGU_YEN','NV_HU_TRUC','NV_DUONG_QUA','NV_THIEN_SON_DONG_LAO','NV_YEU_NGUYET']},
   {so:'1.2',ten:'Bang hội',ngay:'18/11/2014',ai:40,nd:'Lập bang, đánh Đoạn Thiên',co:['bangHoi','doanThien','thamNgo','kyNgo','vatPham','leBao','toaKy','nguyenKhi'],nv:['NV_VUONG_TRUNG_DUONG','NV_LAM_TRIEU_ANH','NV_TRUONG_VO_KY','NV_TIEU_LONG_NU']},
   {so:'2.0',ten:'Quần Hùng Tranh Bá',ngay:'10/04/2015',ai:50,nd:'Công phá Quang Minh Đỉnh, thêm 10 ải',co:['quangMinhDinh'],nv:['NV_DONG_PHUONG_BAT_BAI','NV_DOC_CO_CAU_BAI','NV_TAY_MON_XUY_TUYET']},
   {so:'3.0',ten:'Hoàng Kim Giáp',ngay:'17/06/2015',ai:50,nd:'Trang bị hoàng kim',co:['hoangKim','khamNgoc'],nv:['NV_TRUONG_TAM_PHONG','NV_QUACH_TUONG','NV_DIEP_CO_THANH','NV_VO_NHAI_TU','NV_LY_TAM_HOAN','NV_PHONG_THANH_DUONG']},

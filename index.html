@@ -31,7 +31,7 @@ footer{background:#43352f;color:#efe6d8;padding:44px 0;font-size:17px}footer p{m
 <script src="phien-ban.js"></script><script>
 const $=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),B=PB.ban.find(b=>b.so===PB.nay),MAU={3:'#e0962f',2:'#4a86c5',1:'#7d9a54'},HANG={3:'Giáp',2:'Ất',1:'Bính'};
 document.querySelectorAll('.so').forEach(x=>x.textContent=PB.nay);
-const ANH={hanhTau:'bando',deTu:'nha',vocong:'doi',trangBi:'doi',duyen:'doi',tranHinh:'tranhinh',cho:'cho',thachDau:'thach',batCoc:'bat',dietMa:'ma',qua:'qua',thu:'nha',ban:'nha',chat:'nha'};
+const ANH={hanhTau:'bando',deTu:'nha',vocong:'doi',trangBi:'doi',duyen:'doi',tranHinh:'tranhinh',boiDuong:'boi',cho:'cho',thachDau:'thach',batCoc:'bat',dietMa:'ma',qua:'qua',thu:'nha',ban:'nha',chat:'nha'};
 $('#may').innerHTML=[...new Set(Object.values(ANH))].map((a,i)=>`<img id="a-${a}" src="anh/${a}.webp" alt="Màn hình trong game" ${i?'loading="lazy"':'class="n"'}>`).join('');
 const chon=k=>{document.querySelectorAll('#ds button').forEach(b=>{const n=b.dataset.k===k;b.classList.toggle('n',n);b.setAttribute('aria-pressed',n)});document.querySelectorAll('#may img').forEach(i=>i.classList.toggle('n',i.id==='a-'+ANH[k]))};
 $('#ds').innerHTML=B.co.map(k=>`<button data-k="${k}"><b>${PB.phan[k][0]}</b><span>${PB.phan[k][1]}</span></button>`).join('');$('#ds').onclick=v=>{const b=v.target.closest('button');if(b)chon(b.dataset.k)};chon(B.co[0]);
