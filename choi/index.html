@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Mộng Võ Lâm, giao diện mới</title>
+<meta name="claude:search" content="Bản chơi thử riêng của giao diện mới cho game kiếm hiệp trên điện thoại. Người chơi đi các ải trên bản đồ 3D, đọc hội thoại, xếp đội hình, thu nhận đệ tử và xem trận đánh 3D màn dọc. Nền sáng, chữ có chân, nút lớn.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="a/bieu-tuong.webp">
+<link rel="stylesheet" href="kieu.css"></head><body>
+<div id="khung"><canvas id="c3"></canvas><canvas id="c2"></canvas><div id="app"></div>
+<div id="cho"><b>Mộng Võ Lâm</b><div class="tm"><i id="choT"></i></div><span id="choC">Đang tải</span></div></div>
+<script>
+/* Cua so ao: khung doc nam giua man hinh rong, bo dung 3D doc innerWidth/innerHeight cua khung */
+try{localStorage.getItem('x')}catch(e){const m={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>m[k]??null,setItem(k,v){m[k]=String(v)},removeItem(k){delete m[k]}}})}
+(()=>{const T=Object.getOwnPropertyDescriptor(window,'innerWidth').get,C=Object.getOwnPropertyDescriptor(window,'innerHeight').get;
+window.coKhung=()=>{const w=T.call(window),h=C.call(window),W=Math.round(Math.min(w,h*.6));return[W,h]};
+Object.defineProperty(window,'innerWidth',{configurable:true,get:()=>coKhung()[0]});Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>coKhung()[1]});
+window.xepKhung=()=>{const[W,H]=coKhung(),k=W/463,s=document.getElementById('khung').style;s.width=W+'px';s.height=H+'px';const a=document.getElementById('app').style;a.transform=`scale(${k})`;a.height=H/k+'px';document.getElementById('app').style.setProperty('--h',H/k+'px');window.TL=k;window.CAO=H/k};
+xepKhung();addEventListener('resize',xepKhung)})();
+</script>
+<script src="phien-ban.js"></script><script src="nap.js"></script><script src="hinh-ve.js"></script><script src="tran.js"></script><script src="giao-dien.js"></script>
+</body></html>
