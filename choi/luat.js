@@ -3252,9 +3252,44 @@
           }));
           return simulate(me, foes, { name1: db.user.Gamer.DisplayName, name2: b.name, khiThe1: db.user.Gamer.KhiThe });
         }
+        function thuNguoi(gid, noiDung) {
+          const b = bbDong(gid, 1);
+          thuHeThong(noiDung);
+          Object.assign(db.user.MailList[0], { GID: gid, Type: 1, Ten: b.DisplayName, Nv: b.Nv, Cap: b.Level });
+        }
+        const CHAT_Y = [
+          [/chao|hello|\bhi\b|\balo\b/, ["Chào chưởng môn!", "Chào huynh đài, hôm nay luyện công chưa?"]],
+          [/hanh tau|qua ai|ai nay|bi ket|ket ai/, ["Kẹt ải thì nâng võ công với cường hóa vũ khí trước đã.", "Đổi chỗ đứng trong trận hình rồi đánh lại thử xem."]],
+          [/duyen|de tu|dai hiep|thu nhan/, ["Đủ duyên phận thì đệ tử mạnh lên thấy rõ.", "Đệ tử trùng thì đổi thành tàn hồn, gom đủ là gọi thêm được người."]],
+          [/\bbac\b|ngheo|vay tien/, ["Thách đấu có cược bạc, thắng là có thêm vốn.", "Nhớ nhận quà mỗi ngày."]],
+          [/ruou|the luc/, ["Mời rượu đi, cả hai cùng thêm thể lực.", "Hết thể lực thì ghé thành mời rượu vài người."]],
+          [/tay doc|diet ma|au duong/, ["Tây Độc trâu lắm, cứ đánh đều tay là được.", "Đánh Tây Độc nhớ xem lúc nào lão hồi sinh."]],
+          [/vo cong|chieu thuc|bi kip/, ["Lắp thêm chiêu thức thì chiêu riêng của đệ tử vẫn còn.", "Nội công với bộ pháp cũng đừng bỏ trống."]],
+          [/cam on|thanks/, ["Không có gì, người trong giang hồ cả mà."]]
+        ];
+        const CHAT_K = ["Nói chí phải.", "Để ta nghĩ thêm đã.", "Ta cũng đang luyện công đây.", "Hôm nào rảnh thì tỷ thí một trận nhé.", "Giang hồ dạo này đông vui thật."];
+        const chonMot = (L) => L[Math.floor(Math.random() * L.length)];
+        const chatDap = (s) => {
+          const t = bbKhongDau(s), y = CHAT_Y.find((x) => x[0].test(t));
+          return chonMot(y ? y[1] : CHAT_K);
+        };
+        function chatNguoi() {
+          bcRec();
+          const ds = bcDanhSach(5).map((b) => bbDong(b.id, 1)).concat(bbRec().filter((x) => x.Status === 1).map((x) => bbDong(x.GID, 1)));
+          return ds;
+        }
+        const chatDong = (x, nd, luc) => ({ GID: x.GID, Ten: x.DisplayName, Cap: x.Level, Nv: x.Nv, Content: nd, Luc: luc });
+        function chatRec() {
+          const u = db.user;
+          if (!u.CHsv || !Array.isArray(u.CHsv.L)) {
+            const N = chatNguoi(), now = Date.now();
+            u.CHsv = { L: [chatDong(N[0], "Có ai đang ở trong thành không?", now - 54e4), chatDong(N[1], "Có đây, vừa đi hành tẩu về.", now - 48e4), chatDong(N[2], "Ai thiếu thể lực thì ghé uống rượu nào.", now - 12e4)] };
+          }
+          return u.CHsv.L;
+        }
         function thuHeThong(noiDung) {
           const L = db.user.MailList || (db.user.MailList = []);
-          L.unshift({ Id: L.reduce((m, x) => Math.max(m, x.Id | 0), 0) + 1, GID: 0, Type: 2, Content: noiDung, Status: 0, RemoveTime: gioLocal(Date.now() + 7 * 864e5) });
+          L.unshift({ Id: L.reduce((m, x) => Math.max(m, x.Id | 0), 0) + 1, GID: 0, Type: 2, Content: noiDung, Status: 0, Luc: Date.now(), RemoveTime: gioLocal(Date.now() + 7 * 864e5) });
           if (L.length > 50) L.length = 50;
         }
         function lkBiKhieuChien(L) {
@@ -3623,7 +3658,7 @@
         const bbKhongDau = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
         function bbDong(gid, st) {
           const b = gid >= BC_ID0 ? bcBot(gid) : bcTuLK(gid);
-          return { GID: gid, DisplayName: b.name, Level: b.level, Status: st, Vip: b.vip, Online: true, DanhSonCount: 0 };
+          return { GID: gid, DisplayName: b.name, Level: b.level, Status: st, Vip: b.vip, Online: true, DanhSonCount: 0, Nv: b.nv[0] };
         }
         function bbRec() {
           const u = db.user;
@@ -3636,6 +3671,12 @@
           for (const x of u.BanBeList) if (x.Status === 0 && Date.now() - (t[x.GID] || 0) > BB_CHO) {
             x.Status = 1;
             delete t[x.GID];
+            thuNguoi(x.GID, "Đã nhận lời kết bạn. Từ nay gặp nhau trong thành thì cùng nâng chén nhé!");
+          }
+          const tl = u.BBsv.tl || [], den = tl.filter((x) => Date.now() - x.luc > BB_CHO);
+          if (den.length) {
+            u.BBsv.tl = tl.filter((x) => !den.includes(x));
+            for (const x of den) if (u.BanBeList.some((v) => v.GID === x.gid && v.Status === 1)) thuNguoi(x.gid, chatDap(x.nd));
           }
           return u.BanBeList;
         }
@@ -5576,7 +5617,7 @@
             bbRec();
             db.save();
             const cuuThu = bcDanhSach(5).map((b) => ({ GID: b.id, DisplayName: b.name, Level: b.level, Type: 1, Vip: b.vip, Online: false, HangLK: 0 }));
-            const up = { ErrorCode: 0, Gamer: db.user.Gamer, GiaTriThoiGian: db.user.GiaTriThoiGian, BanBeList: db.user.BanBeList, CuuThuList: cuuThu };
+            const up = { ErrorCode: 0, Gamer: db.user.Gamer, GiaTriThoiGian: db.user.GiaTriThoiGian, BanBeList: db.user.BanBeList.map((x) => ({ ...x, Nv: bbDong(x.GID, 1).Nv })), CuuThuList: cuuThu };
             send(ws, "NotifyBanBeCuuThuInfo", { ErrorCode: 0, ErrorMessage: null, UpdateInfo: up, UpdateUserInfo: up });
           },
           RequestAddBanBe(ws, d) {
@@ -5616,10 +5657,30 @@
             });
             send(ws, "NotifyGetFriendsDoiHinh", { ErrorCode: 0, ErrorMessage: null, ListHeros });
           },
-          RequestSendMail(ws) {
-            send(ws, "NotifySendMail", { ErrorCode: 0, ErrorMessage: null });
+          RequestSendMail(ws, d) {
+            const M = "NotifySendMail", gid = (d && d.GID) | 0, nd = String(d && d.Content || "").trim().slice(0, 120);
+            if (!bbRec().some((x) => x.GID === gid && x.Status === 1)) return tbErr(ws, M, "Kết bạn rồi mới gửi thư được");
+            if (!nd) return tbErr(ws, M, "Thư chưa có chữ nào");
+            const sv = db.user.BBsv;
+            sv.tl = (sv.tl || []).filter((x) => x.gid !== gid).concat([{ gid, nd, luc: Date.now() }]).slice(-20);
+            db.save();
+            send(ws, M, { ErrorCode: 0, ErrorMessage: null });
           },
-          // offline: chi bao da gui
+          RequestChatThanhInfo(ws) {
+            const co = !!db.user.CHsv, L = chatRec();
+            if (!co) db.save();
+            send(ws, "NotifyChatThanhInfo", { ErrorCode: 0, ErrorMessage: null, listChat: L });
+          },
+          RequestSendChatThanh(ws, d) {
+            const M = "NotifySendChatThanh", s = String(d && d.Content || "").trim().slice(0, 120), L = chatRec();
+            if (!s) return tbErr(ws, M, "Chưa có chữ nào");
+            L.push({ GID: 0, Ten: db.user.Gamer.DisplayName, Content: s, Luc: Date.now() });
+            const n = L.length;
+            if (Math.random() < 0.8) L.push(chatDong(chonMot(chatNguoi()), chatDap(s), Date.now() + 1500));
+            db.user.CHsv.L = L.slice(-40);
+            db.save();
+            send(ws, M, { ErrorCode: 0, ErrorMessage: null, traLoi: L.length > n });
+          },
           RequestTangTheLuc(ws, d) {
             const M = "NotifyTangTheLuc", gid = (d && d.EnemyID) | 0, g = db.user.Gamer, max = cfgOT().MaxLuotTangTheLuc || 10;
             const k = "TangTheLuc" + gid + ";", dem = (g.GhiChuTrongNgay.match(/TangTheLuc\d+;/g) || []).length;
@@ -5777,6 +5838,15 @@
             send(ws, "NotifyReadAllMail", { ErrorCode: 0, ErrorMessage: null });
           },
           RequestRefreshMail(ws, d) {
+            const u = db.user, truoc = JSON.stringify([u.MailList, u.BanBeList, u.BBsv]);
+            if (!u.ThuChao) {
+              u.ThuChao = 1;
+              thuHeThong("Chào chưởng môn. Bấm vào người đang đi trong thành để mời rượu, kết bạn hay thách đấu. Thư của bạn bè và quà của chủ game đều nằm ở đây.");
+            }
+            bbRec();
+            const now = Date.now();
+            u.MailList = (u.MailList || []).filter((m) => (m.Type | 0) === 0 && (m.Status | 0) !== 2 || !m.Luc || now - m.Luc < 7 * 864e5);
+            if (JSON.stringify([u.MailList, u.BanBeList, u.BBsv]) !== truoc) db.save();
             send(ws, "NotifyRefreshMail", { ErrorCode: 0, ErrorMessage: null, MailList: db.user.MailList });
           },
           // d la base64 cua [4 byte][4 byte]{"lienminhID":n}. Offline: chua co bang.
