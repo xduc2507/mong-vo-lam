@@ -8,12 +8,13 @@ window.cfgVC=c=>DL['cfg_vocong.json'][c]||{};
 window.ganVK=async(q,vk)=>{const k=vk&&vk.slice(3);if(!k||!(k in VKD)||q.vkMa===k)return;q.vkMa=k;try{await BKH.napVk('',k)}catch{return}if(!C.VS.has(q)||!BKH.coVk(k))return;const{g,t}=BKH.kiemGoc(k);
  if(q.kiem){q.kiem.geometry=g;q.kiem.material.map=t;q.kiem.material.needsUpdate=true;q.kiem.children.forEach(e=>{if(e.geometry)e.geometry=g})}
  else{const h=q.m.getObjectByName('jnt_weapon_R');if(!h)return;const m=new T.MeshLambertMaterial({map:t,side:T.DoubleSide}),o=new T.Mesh(g,m);q.mats.push(m);o.rotation.set(...BKH.XOAY);o.castShadow=true;o.frustumCulled=false;h.add(o);q.kiem=o}};
-window.dungTran=(rep,{xong,chieu})=>{
+window.dungTran=(rep,{xong,chieu,dauNoi})=>{
  const H=new Map(),cho=[],sau=[],datSau=(s,f)=>sau.push([t+s,f]),tre=new Map();let t=0,i=0,het=false,nghi=0;
  const S=rep.States.filter(s=>s.T!==undefined),cuoi=(S.at(-1)?.T||0);
  const P=(x,z)=>new T.Vector3(Math.max(-3.9,Math.min(3.9,x*KX)),0,Math.max(-4.3,Math.min(4.5,z*KZ)));
- for(const s of rep.SpawnInfoList){const ma=maMau(s.Name);if(!ma)continue;const ben=s.TeamID,q=new C.Quan(ma,{ben,gia:1,danh:true});q.g.position.copy(P(s.PosX,s.PosZ));q.goc=q.gocT=ben?0:Math.PI;ganVK(q,s.VK);
-  const h={id:s.HID,ten:s.Name,ma,ben,q,hp:s.HP,hm:s.HPMax,mp:s.MP,mm:s.MPMax,hu:new Map(),duong:[[0,s.PosX,s.PosZ,0]],vet:q.g.position.clone(),as:s.AS};H.set(s.HID,h);}
+ const dung=(ma,ben,x,z,vk)=>{const q=new C.Quan(ma,{ben,gia:1,danh:true});q.g.position.copy(P(x,z));q.goc=q.gocT=ben?0:Math.PI;ganVK(q,vk);return q};
+ for(const s of rep.SpawnInfoList){const ma=maMau(s.Name);if(!ma)continue;const ben=s.TeamID,q=s.DuBi?null:dung(ma,ben,s.PosX,s.PosZ,s.VK);
+  const h={id:s.HID,ten:s.Name,ma,ben,q,hp:s.HP,hm:s.HPMax,mp:s.MP,mm:s.MPMax,hu:new Map(),duong:[[0,s.PosX,s.PosZ,0]],vet:P(s.PosX,s.PosZ),as:s.AS,du:!!s.DuBi,vk:s.VK};H.set(s.HID,h);}
  for(const s of S){const d=s.SD;if(!d||d.X===undefined)continue;H.get(d.HID)?.duong.push([s.T,d.X,d.Z,d.S===ST.DI])}
  const oDau=h=>{const D=h.duong;let k=h.k||0;while(k+1<D.length&&D[k+1][0]<=t)k++;h.k=k;const a=D[k],b=D[k+1];if(!a[3]||!b)return[a[1],a[2],false];const f=Math.min(1,(t-a[0])/Math.max(.01,b[0]-a[0]));return[a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,Math.hypot(b[1]-a[1],b[2]-a[2])>.02]};
  const song=h=>h&&!h.chet&&C.VS.has(h.q);
@@ -29,6 +30,8 @@ window.dungTran=(rep,{xong,chieu})=>{
   q.loe=.5;C.keu(hang>2?'tuyet':'chieu',.2,.4);chieu?.(h,code,c)};
  const maTreo=h=>(h.treo||0)>t;
  const xuLy=(s,vc)=>{
+  if(s.DauNoi){dauNoi?.(rep);return}
+  if(s.VaoTran){const h=H.get(s.VaoTran.HID);if(h?.du){h.du=false;h.mp=s.VaoTran.MP;h.q=dung(h.ma,h.ben,s.SD.X,s.SD.Z,h.vk);C.vong(h.q.g.position,'#ffe39a',1.5,.45);C.keu('keu',.12,.2)}}
   if(s.SD){const d=s.SD,h=H.get(d.HID);if(song(h)){const q=h.q;switch(d.S){
    case ST.THUONG:{const g=H.get(d.AT.TID);if(!song(g))break;q.nhin(g.q.g.position);const dai=Math.min(.75,Math.max(.35,d.AT.AS*.9)),ten=d.AT.CNbr%2?'danh_3':'danh_1';if(!(q.vo>0))q.choi(ten,dai);const xa=q.g.position.distanceTo(g.q.g.position)>2;
     if(xa)datSau(.16,()=>{if(song(h)&&song(g)){C.vetBay(q.g.position,g.q.g.position,C.MAU_HE[he(h)],{to:.24,dai:.14});C.keu('nem',.14,.12)}});else datSau(.25,()=>C.keu('can',.12,.12));break}

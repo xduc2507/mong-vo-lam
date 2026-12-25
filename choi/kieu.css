@@ -91,3 +91,5 @@ input{font:600 19px A,serif;color:#43352f;border:2px solid #cdbfa8;border-radius
 .sap{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sap button{height:46px;display:flex;align-items:center;gap:6px;padding:0 9px;border-radius:12px 4px;background:#f1eadc;font-size:15px;color:#5f4e44;white-space:nowrap}.sap small{margin-left:auto;font-size:15px}.sap .ic{opacity:.6}
 .kq .l{min-height:58px;padding:5px 14px}.kq .dd{width:46px;height:46px}
 .p.nut::after,.ve::after,.dong::after{content:"";position:absolute;inset:-5px}
+
+.o4>.dubi{position:relative;opacity:.72}.o4>.dubi em{position:absolute;left:0;right:0;top:8px;text-align:center;font:700 15px A,serif;color:#fff;background:#3c4a5ecc;border-radius:6px;margin:0 6px}.o4>:not(.dubi) em{display:none}

@@ -409,7 +409,8 @@
       }
       function simulate(team1, team2, opt = {}) {
         const heroes = [];
-        const add = (u, teamId) => {
+        const khi = [opt.khiThe1 || 0, opt.khiThe2 || 0], RA = 4;
+        const add = (u, teamId, thu) => {
           const st = stats(u);
           const p = passive.build(u.Passives || [], CFG_VC);
           const ps = p.st;
@@ -425,21 +426,24 @@
           st.HPReg = (u.Menh || 0) / 13.5 * (1 + (ps.hpReg || 0) / 100);
           st.MPReg = (u.Noi || 0) / 10 * (1 + (ps.mpReg || 0) / 100);
           const side = teamId === 1 ? 1 : -1;
-          const sk = u.Skill && CFG_VC[u.Skill] ? { code: u.Skill, c: CFG_VC[u.Skill], cd: 1 + Math.random() } : null;
-          if (sk) sk.eff = parseEff(sk.code, sk.c, u.SkillLevel || 10);
+          const sks = [[u.Skill, u.SkillLevel], [u.SkillGoc, u.SkillGocLevel]].filter(([k], i, a) => k && CFG_VC[k] && a.findIndex((x) => x[0] === k) === i).map(([k, lv], i) => ({ code: k, c: CFG_VC[k], level: lv || 10, cd: (CFG_VC[k].Cooldown ?? 8) * (khi[teamId - 1] > khi[2 - teamId] ? 0.5 : 1), luc: i - 2, eff: parseEff(k, CFG_VC[k], lv || 10) }));
+          const sk = sks[0] || null;
           heroes.push({
             ...u,
             ...st,
             base: { ...st },
             TeamID: teamId,
             HP: st.HPMax,
-            MP: st.MPMax,
+            MP: st.MPMax * (thu < 4 ? 0.1 : thu < 6 ? 0.2 : 0.3),
+            du: thu >= RA,
+            thu,
             X: u.BX ?? ((u.PosY ?? 2) - 2) * SPAWN_X,
             Z: side * (u.BZ ?? 3 + (u.PosX || 0) * SPAWN_Z),
             // BX/BZ: vi tri tu tran hinh
             cd: 0,
             dead: false,
             sk,
+            sks,
             effs: [],
             shown: {},
             ps,
@@ -449,8 +453,8 @@
             once: {}
           });
         };
-        team1.forEach((u) => add(u, 1));
-        team2.forEach((u) => add(u, 2));
+        team1.forEach((u, i) => add(u, 1, i));
+        team2.forEach((u, i) => add(u, 2, i));
         const CT_NAMES = [
           "TAN_CONG_CHU_DONG_GAN_NHAT",
           "TAN_CONG_CHU_DONG_SINH_LUC_MIN",
@@ -470,12 +474,17 @@
             n = s === "BAO_VE" ? 18 : CT_NAMES.indexOf(s.replace("BI_DONG", "CHU_DONG")) + (s.includes("BI_DONG") ? 9 : 0);
           }
           if (!(n >= 0 && n <= 20)) n = 0;
-          h.vcs = h.sk && (h.VCSettings || []).find((v) => v.Type === (VCT[h.sk.code] || -1));
-          h.vcs = h.vcs && h.vcs.Parameter;
+          for (const s of h.sks) {
+            const c = (h.VCSettings || []).find((v) => v.Type === (VCT[s.code] || -1));
+            s.vcs = c && c.Parameter;
+          }
+          h.vcs = h.sk && h.sk.vcs;
           h.slot = i;
           h.ct = { n, bao: tt.BaoVeDongDoi ?? ai.BaoVeDongDoi ?? 0, slots: tt.TanCongSlotList || [0, 1, 2, 3] };
         });
+        for (const h of heroes) if (h.du) h.Z = h.TeamID === 1 ? 6.4 : -6.4;
         const spawn = heroes.map((h) => ({
+          DuBi: h.du,
           HID: h.HID,
           Name: h.Name,
           PosX: R(h.X),
@@ -498,7 +507,7 @@
           TeamID: h.TeamID - 1,
           State: S.IDLE,
           Type: h.SpawnType || 0,
-          VCList: [.../* @__PURE__ */ new Set([...h.VCList || [], ...h.sk ? [h.sk.code] : []])].map((c) => VCT[c] || 0),
+          VCList: [.../* @__PURE__ */ new Set([...h.VCList || [], ...h.sks.map((s) => s.code)])].map((c) => VCT[c] || 0),
           // client chi nap clip chieu (FX/Anim/skill) co trong VCList: phai co ca chieu mac dinh dang dung
           TyLeModel: 1,
           DHPri: true,
@@ -507,12 +516,27 @@
         const states = [];
         const dmgTotal = { 1: 0, 2: 0 };
         const stat = {};
-        if (heroes.some((h) => h.vcs)) stat.vc_thietLap = heroes.filter((h) => h.vcs).length;
+        {
+          const n = heroes.filter((h) => h.sks.some((s) => s.vcs)).length;
+          if (n) stat.vc_thietLap = n;
+        }
         const hit = (k) => {
           stat[k] = (stat[k] || 0) + 1;
         };
         let t = 0, huId = 0, healTotal = 0;
-        const alive = (tid) => heroes.filter((h) => !h.dead && h.TeamID === tid);
+        const alive = (tid) => heroes.filter((h) => !h.dead && !h.du && h.TeamID === tid);
+        const conQuan = (tid) => heroes.some((h) => !h.dead && h.TeamID === tid);
+        const vaoThay = () => {
+          for (const tid of [1, 2]) for (let n = alive(tid).length; n < RA; n++) {
+            const h = heroes.find((x) => x.du && x.TeamID === tid);
+            if (!h) break;
+            h.du = false;
+            h.cd = 0.4;
+            hit("duBiVao");
+            recalc(h);
+            states.push({ T: R(t), VaoTran: { HID: h.HID, MP: R(h.MP) }, SD: { HID: h.HID, S: S.IDLE, ...pos(h) } });
+          }
+        };
         const enemiesOf = (h) => alive(h.TeamID === 1 ? 2 : 1);
         const has = (h, type) => h.effs.some((e) => e.type === type);
         const sum = (h, type) => h.effs.filter((e) => e.type === type).reduce((a, e) => a + e.val, 0);
@@ -597,7 +621,7 @@
           }
         }
         const mitig = (f) => {
-          const th = f.Thu * (f.Skill === "VC_PHONG_HOA_TUYET_NGUYET" ? 2 : 1);
+          const th = f.Thu * (f.sks.some((s) => s.code === "VC_PHONG_HOA_TUYET_NGUYET") ? 2 : 1);
           return 1 - th / (th + 400 + 50 * (f.Level || 1));
         };
         const show = (f, at, byVC, dmg, flags = {}) => states.push({ T: R(at), HUAList: [{
@@ -1178,7 +1202,7 @@
           let tgt = foes[0], best = Infinity, score = Infinity;
           for (const f of foes) {
             const d = dist(f, h);
-            const crowd = heroes.filter((o) => o !== h && !o.dead && o.TeamID === h.TeamID && o.tgt === f).length;
+            const crowd = heroes.filter((o) => o !== h && !o.dead && !o.du && o.TeamID === h.TeamID && o.tgt === f).length;
             const sc = d + crowd * 1.5 - (f === h.tgt ? 1 : 0);
             if (sc < score) {
               score = sc;
@@ -1198,7 +1222,7 @@
             hit("ct_aggro");
           }
           if (n === 18) {
-            const ally = heroes.find((o) => o.TeamID === h.TeamID && o.slot === h.ct.bao && o !== h && !o.dead);
+            const ally = heroes.find((o) => o.TeamID === h.TeamID && o.slot === h.ct.bao && o !== h && !o.dead && !o.du);
             if (ally) {
               const atk = foes.filter((f) => f.tgt === ally);
               const pool = atk.length ? atk : foes;
@@ -1231,15 +1255,18 @@
           if (tgt !== h.tgt) hit("ct_" + k + (sign > 0 ? "Min" : "Max"));
           return { tgt, best: dist(tgt, h) };
         }
-        while (t < (opt.maxT || MAX_T) && alive(1).length && alive(2).length) {
+        while (t < (opt.maxT || MAX_T) && conQuan(1) && conQuan(2)) {
           t += DT;
-          for (const h of heroes) tickEffects(h);
+          vaoThay();
+          for (const h of heroes) if (h.du) {
+            for (const s of h.sks) s.cd -= DT;
+          } else tickEffects(h);
           for (const h of heroes) {
-            if (h.dead) continue;
+            if (h.dead || h.du) continue;
             const foes = enemiesOf(h);
             if (!foes.length) break;
             h.cd -= DT;
-            if (h.sk) h.sk.cd -= DT;
+            for (const s of h.sks) s.cd -= DT;
             if (h.effs.some((e) => DISABLE.has(e.type) && !e.soft)) continue;
             const pick = pickTarget(h, foes);
             if (!pick) continue;
@@ -1256,26 +1283,35 @@
               }
             } else if (tgt === pick.tgt) h.chaseT = 0;
             h.tgt = tgt;
-            const cost = h.sk ? (h.sk.c.TieuHao || 0) * (h.tr.tuLa ? 1 - h.tr.tuLa[1] / 100 : 1) : 0;
-            const canSkill = h.sk && h.sk.cd <= 0 && h.cd <= 0 && !has(h, E.PHONG_CHIEU) && h.MP >= cost;
-            let sTgt = tgt, sBest = best, okSkill = canSkill;
-            if (canSkill && h.vcs) {
-              const r = skillPlan(h, foes, tgt);
-              if (!r) okSkill = false;
-              else {
+            let daRa = false;
+            if (h.cd <= 0 && !has(h, E.PHONG_CHIEU)) for (const s of h.sks.filter((x) => x.cd <= 0).sort((a, b) => a.luc - b.luc)) {
+              const cost = (s.c.TieuHao || 0) * (h.tr.tuLa ? 1 - h.tr.tuLa[1] / 100 : 1);
+              if (h.MP < cost) {
+                if (h.MPMax >= cost) break;
+                continue;
+              }
+              h.sk = s;
+              h.vcs = s.vcs;
+              let sTgt = tgt, sBest = best;
+              if (s.vcs) {
+                const r = skillPlan(h, foes, tgt);
+                if (!r) continue;
                 sTgt = r.tgt;
                 sBest = dist(sTgt, h);
               }
+              if (s.c.CongKichStr === "PHU_TRO" || sBest <= Math.max(h.Range, (s.c.TamSuDung || 300) / 100)) {
+                s.luc = t;
+                castSkill(h, sTgt, foes);
+                daRa = true;
+                break;
+              }
             }
-            if (okSkill && (h.sk.c.CongKichStr === "PHU_TRO" || sBest <= Math.max(h.Range, (h.sk.c.TamSuDung || 300) / 100))) {
-              castSkill(h, sTgt, foes);
-              continue;
-            }
+            if (daRa) continue;
             if (best > h.Range) {
               const step = Math.min(h.MS * DT, best - h.Range * 0.9);
               let dx = (tgt.X - h.X) / best, dz = (tgt.Z - h.Z) / best;
               for (const o of heroes) {
-                if (o === h || o.dead || o.TeamID !== h.TeamID) continue;
+                if (o === h || o.dead || o.du || o.TeamID !== h.TeamID) continue;
                 const ox = h.X - o.X, oz = h.Z - o.Z, od = Math.hypot(ox, oz) || 0.01;
                 if (od < SEP) {
                   const k = (SEP - od) / SEP * 1.5, sg = h.HID % 2 ? 1 : -1;
@@ -1303,13 +1339,16 @@
           }
         }
         states.sort((a, b) => a.T - b.T);
-        const win = alive(1).length && !alive(2).length ? 1 : 2;
+        const dauNoi = !opt.maxT && conQuan(1) && conQuan(2);
+        const luc = (tid) => heroes.filter((h) => !h.dead && h.TeamID === tid).reduce((a, h) => a + h.HP + h.MP, 0);
+        if (dauNoi) states.push({ T: R(t + 0.1), DauNoi: true }, { T: R(t + 2), DauNoiXong: true });
+        const win = dauNoi ? luc(1) >= luc(2) ? 1 : 2 : conQuan(1) && !conQuan(2) ? 1 : 2;
         const teamInfo = (tid, name) => ({
           Name: name,
           Winner: win === tid,
           SoSao: win === tid ? 3 : 0,
           TongDamage: dmgTotal[tid],
-          KhiThe: 0,
+          KhiThe: khi[tid - 1],
           GID: tid === 1 ? 1 : 0,
           HeroDataList: heroes.filter((h) => h.TeamID === tid).map((h) => ({ HID: h.HID, RID: h.HID, HPMax: R(h.HPMax), MauConLai: R(h.HP) }))
         });
@@ -1321,7 +1360,8 @@
             States: states,
             Type: opt.type || 0,
             Winner: win,
-            DauNoiLuc: false,
+            DauNoiLuc: dauNoi,
+            NoiLuc: dauNoi ? [R(luc(1)), R(luc(2))] : null,
             isNull: false
           },
           win,
@@ -2664,12 +2704,26 @@
             const ct = vcs.find((v) => (cfgVC()[v.Name] || {}).LoaiSach === "CHIEU_THUC");
             u.Skill = ct ? ct.Name : cfgNV(u.Name).VoCongMacDinhStr;
             u.SkillLevel = ct ? ct.Level : u.VoCong1Level || 1;
+            u.SkillGoc = cfgNV(u.Name).VoCongMacDinhStr;
+            u.SkillGocLevel = u.VoCong1Level || 1;
             u.Passives = vcs.filter((v) => ["NOI_CONG", "BO_PHAP"].includes((cfgVC()[v.Name] || {}).LoaiSach)).map((v) => ({ code: v.Name, level: v.Level }));
             u.VCList = vcs.map((v) => v.Name);
             u.VCSettings = (db.user.ListVCSetting || []).filter((v) => v.HID === u.HID);
             thienMaStats(u);
           }
           return me;
+        }
+        function vcDich(e) {
+          const V = (e.VoCongList || []).map((v) => ({ code: v.CodeNameStr, level: v.Level || 1 })).filter((v) => cfgVC()[v.code]), loai = (v) => cfgVC()[v.code].LoaiSach;
+          const ct = V.find((v) => loai(v) === "CHIEU_THUC");
+          return {
+            Skill: ct && ct.code,
+            SkillLevel: ct && ct.level,
+            SkillGoc: cfgNV(e.NhanVatCode).VoCongMacDinhStr,
+            SkillGocLevel: e.LevelVoCongMacDinh || 1,
+            Passives: V.filter((v) => loai(v) !== "CHIEU_THUC"),
+            VCList: V.map((v) => v.code)
+          };
         }
         function doiDich(list, mul = 1) {
           const foes = (list || []).map((e, i) => ({
@@ -2684,7 +2738,8 @@
             PosX: e.PosX,
             PosY: e.PosY,
             VK: ((e.TrangBiList || [])[0] || {}).CodeName,
-            AI: e.AI
+            AI: e.AI,
+            ...vcDich(e)
           }));
           if (GM && GM.FoeMul > 1) for (const f of foes) f.Menh *= GM.FoeMul;
           return foes;
@@ -3163,6 +3218,8 @@
             HID: 101 + i,
             Name: c,
             Costume: c,
+            SkillGoc: cfgNV(c).VoCongMacDinhStr,
+            SkillGocLevel: (me[i] || {}).SkillGocLevel || 1,
             // bot thu i soi chi so de tu thu i ben minh (truoc lay trung binh ca doi: doi co 1 de tu manh ganh thi bot luon yeu, khong bao gio thang)
             Menh: ((me[i] || {}).Menh || tb("Menh")) * mul,
             Ngoai: ((me[i] || {}).Ngoai || tb("Ngoai")) * mul,
@@ -3171,7 +3228,7 @@
             PosX: (me[i] || {}).PosX != null ? me[i].PosX : Math.floor(i / 3),
             PosY: (me[i] || {}).PosY != null ? me[i].PosY : 1 + i % 3
           }));
-          return simulate(me, foes, { name1: db.user.Gamer.DisplayName, name2: b.name });
+          return simulate(me, foes, { name1: db.user.Gamer.DisplayName, name2: b.name, khiThe1: db.user.Gamer.KhiThe });
         }
         function thuHeThong(noiDung) {
           const L = db.user.MailList || (db.user.MailList = []);
@@ -3576,6 +3633,8 @@
             HID: 101 + i,
             Name: c,
             Costume: c,
+            SkillGoc: cfgNV(c).VoCongMacDinhStr,
+            SkillGocLevel: (me[i] || {}).SkillGocLevel || 1,
             Menh: tb("Menh") * b.mul,
             Ngoai: tb("Ngoai") * b.mul,
             ThanPhap: tb("ThanPhap") * b.mul,
@@ -3583,7 +3642,7 @@
             PosX: Math.floor(i / 3),
             PosY: 1 + i % 3
           }));
-          const r = simulate(me, foes, { name1: db.user.Gamer.DisplayName, name2: b.name });
+          const r = simulate(me, foes, { name1: db.user.Gamer.DisplayName, name2: b.name, khiThe1: db.user.Gamer.KhiThe });
           return { win: r.win === 1, replay: r.replay };
         }
         const g3dRong = {
@@ -5376,7 +5435,7 @@
             send(ws, "NotifyGetInfoSuccess", { ErrorCode: 0, ErrorMessage: null, ServerTimeTick: Date.now() * 1e4 + 621355968e9, ...uiSach() });
           },
           RequestSelectStartDeTu(ws, d) {
-            const name = d && d.Name || "NV_VUONG_NGU_YEN";
+            const name = d && d.Name || "NV_PHUONG_CHAN";
             db.user.HeroList = [chiSo(newHero(1, name))];
             db.user.DoiHinh.ListRaTran = [1];
             chuanRaTran(db.user);
@@ -5729,7 +5788,7 @@
               if (ni > 0 && !(cur && cur.NhiemVu[ni - 1] && cur.NhiemVu[ni - 1].S > 0)) return tbErr(ws, "NotifyDanhGiangHo", "Phải thắng cửa trước mới đánh được cửa này");
             }
             const me = doiMinh();
-            const foes = doiDich(nv.DoiHinh, (d.GiangHoIdx | 0) === 0 && !d.GiangHoTinhAnh ? 0.8 : 1);
+            const foes = doiDich(nv.DoiHinh, (gh.HeSoSucManh || 1) * ((d.GiangHoIdx | 0) === 0 && !d.GiangHoTinhAnh ? 0.4 : 1));
             let testBatch = null;
             if (GM && GM.TestVC && me[0]) {
               const all = Object.keys(cfgVC()).filter((k) => cfgVC()[k].LoaiSach === "CHIEU_THUC");
@@ -5752,7 +5811,7 @@
                 u.VCList = [u.Skill];
               }
             }
-            let r = simulate(me, foes, { name1: db.user.Gamer.DisplayName, name2: nv.TenHienThi });
+            let r = simulate(me, foes, { name1: db.user.Gamer.DisplayName, name2: nv.TenHienThi, khiThe1: db.user.Gamer.KhiThe });
             if (fs.existsSync(path.join("S:/", "data", "debug_grid"))) r = require_battle().debugGrid(me[0], foes[0]);
             log("== procs", JSON.stringify(r.procs || {}));
             log("== tran", gh.TenHienThi, "/", nv.TenHienThi, "thang:", r.win === 1, "thoi gian", r.duration, "s, so trang thai", r.replay.States.length);
