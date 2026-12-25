@@ -2996,6 +2996,28 @@
           return db.user.Gamer.KyNgoTyThi;
         }
         const KN_TN = [["VP_HOP_VANG", 30], ["VP_TRUYEN_CONG_2", 1e3], ["VP_DOI_TEN_BANG", 400], ["VC3", 600], ["VC2", 200]];
+        const TL_MAX = 30, TL_HOI = 30 * 6e4, DN_CHO = [40, 40, 40, 40, 40, 40, 20, 20, 20, 10, 10, 10, 5, 0];
+        globalThis.__nhip = () => {
+          const u = db.user, t = u.GiaTriThoiGian, now = Date.now(), nay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+          if (u.Gamer.NgayLuotGH !== nay) {
+            u.Gamer.NgayLuotGH = nay;
+            for (const L of [u.GiangHo, u.GiangHoTinhAnh]) for (const r of L || []) for (const x of r.NhiemVu || []) x.T = 0;
+          }
+          if (t.TheLuc >= TL_MAX) {
+            delete t.TLms;
+            return;
+          }
+          if (!(t.TLms <= now)) t.TLms = now;
+          const n = Math.floor((now - t.TLms) / TL_HOI);
+          if (n > 0) {
+            t.TheLuc = Math.min(TL_MAX, t.TheLuc + n);
+            t.TLms += n * TL_HOI;
+          }
+        };
+        const dnCho = () => {
+          const p = DN_CHO[Math.min(13, db.user.Gamer.Vip | 0)] * 6e4, a = Date.now() - (db.user.GiaTriThoiGian.DNms || 0), con = a < 0 ? 0 : Math.max(0, p - a);
+          return { con, gia: con ? Math.floor(Math.floor(con / 6e4) / (p / 6e4 / 5)) + 1 : 0 };
+        };
         const GH_QUET = 10;
         function ghThang(gh, nv, ghIdx, nvIdx, soSao, ta) {
           const drops = [];
@@ -3510,6 +3532,7 @@
             u.BCsv.ngay = ngay;
             u.BCsv.ngayN = (u.BCsv.ngayN || 0) + 1;
             u.GiaTriThoiGian.LuotBatCoc = 0;
+            u.BCsv.td = 0;
             u.Gamer.ThangThachDauList = [];
           }
           if (u.GiaTriThoiGian.LuotBatCoc == null) u.GiaTriThoiGian.LuotBatCoc = 0;
@@ -5467,6 +5490,7 @@
           RequestDanhDongNhan(ws, d) {
             const v = dnRec(), now = Date.now(), g = db.user.Gamer, vang = d && d.TypeRequest === 1;
             const loi = (m) => send(ws, "NotifyDanhDongNhan", { ErrorCode: 1, ErrorMessage: m, DongNhan: dnResp(v), UpdateUserInfo: null, Battle: null, PhanThuong: null });
+            if (g.Level < 12) return loi("Môn phái cần đạt cấp 12 để tham gia Diệt Ma");
             if (now < v.start || v.mau <= 0) return loi("Diệt Ma chưa bắt đầu.");
             if (now < (v.next || 0) && !vang) return loi("Chờ " + Math.ceil((v.next - now) / 1e3) + " giây");
             if (vang && now < (v.next || 0)) {
@@ -5632,6 +5656,8 @@
             const b = id >= BC_ID0 ? bcBot(id) : bcTuLK(id);
             const tien = [0, 1, 2.5, 5][k] * g.Level * 1e3 || 0;
             if (g.Bac < tien) return tbErr(ws, M, "Khong du bac de cuoc");
+            if ((db.user.BCsv.td | 0) >= 60) return tbErr(ws, M, "Hết 60 lượt thách đấu hôm nay");
+            db.user.BCsv.td = (db.user.BCsv.td | 0) + 1;
             const kq = bcDanh(b), L = g.ThangThachDauList = g.ThangThachDauList || [];
             if (kq.win) {
               g.Bac += tien;
@@ -5787,6 +5813,13 @@
               if (gi > 0 && !(truoc && truoc.HoanThanh > 0)) return tbErr(ws, "NotifyDanhGiangHo", "Phải đánh bại boss cuối của ải trước mới mở được ải này");
               if (ni > 0 && !(cur && cur.NhiemVu[ni - 1] && cur.NhiemVu[ni - 1].S > 0)) return tbErr(ws, "NotifyDanhGiangHo", "Phải thắng cửa trước mới đánh được cửa này");
             }
+            {
+              const t = db.user.GiaTriThoiGian, L = (d.GiangHoTinhAnh ? db.user.GiangHoTinhAnh : db.user.GiangHo) || [], x = L.find((r2) => r2.GiangHoIdx === (d.GiangHoIdx | 0)), T = x && x.NhiemVu[d.NhiemVuIdx | 0];
+              if (T && T.T >= nv.SoLuot1Ngay) return tbErr(ws, "NotifyDanhGiangHo", "Hết lượt đánh cửa này hôm nay");
+              if (t.TheLuc <= 0) return tbErr(ws, "NotifyDanhGiangHo", "Đã hết thể lực");
+              t.TheLuc -= 1;
+              db.save();
+            }
             const me = doiMinh();
             const foes = doiDich(nv.DoiHinh, (gh.HeSoSucManh || 1) * ((d.GiangHoIdx | 0) === 0 && !d.GiangHoTinhAnh ? 0.4 : 1));
             let testBatch = null;
@@ -5833,7 +5866,7 @@
               ExpMP: win ? nv.ExpThuong : 0,
               ExpDeTu: win ? nv.ExpThuong : 0,
               BacReward: win ? nv.BacThuong : 0,
-              UpdateUserInfo: { ErrorCode: 0, Gamer: db.user.Gamer, GiangHo: db.user.GiangHo, GiangHoTinhAnh: db.user.GiangHoTinhAnh, HeroList: db.user.HeroList, DanhHieu: ttCapNhat(), ...drops.length ? {
+              UpdateUserInfo: { ErrorCode: 0, Gamer: db.user.Gamer, GiangHo: db.user.GiangHo, GiangHoTinhAnh: db.user.GiangHoTinhAnh, HeroList: db.user.HeroList, GiaTriThoiGian: db.user.GiaTriThoiGian, DanhHieu: ttCapNhat(), ...drops.length ? {
                 TrangBiList: db.user.TrangBiList,
                 VoCongList: db.user.VoCongList,
                 ManhTrangBiList: db.user.ManhTrangBiList,
@@ -5853,7 +5886,17 @@
             if (!nv) return tbErr(ws, M, "Không có nhiệm vụ này");
             const rec = (ta ? db.user.GiangHoTinhAnh || [] : db.user.GiangHo).find((x) => x.GiangHoIdx === ghIdx), nvr = rec && rec.NhiemVu[nvIdx];
             if (!nvr || !(nvr.S > 0)) return tbErr(ws, M, "Chưởng môn phải đánh thắng nhiệm vụ này trước");
-            const luot = GH_QUET;
+            const t = db.user.GiaTriThoiGian, cho = dnCho();
+            if (t.TheLuc <= 0) return tbErr(ws, M, "Đã hết thể lực");
+            if (nvr.T >= nv.SoLuot1Ngay) return tbErr(ws, M, "Hết lượt đánh cửa này hôm nay");
+            if (cho.con && !d.DungKNB) return tbErr(ws, M, "Chờ " + Math.ceil(cho.con / 6e4) + " phút nữa mới đánh nhanh được");
+            if (cho.con) {
+              if (db.user.Gamer.Vang < cho.gia) return tbErr(ws, M, "Không đủ vàng");
+              db.user.Gamer.Vang -= cho.gia;
+            }
+            const luot = Math.min(GH_QUET, t.TheLuc, nv.SoLuot1Ngay - nvr.T);
+            t.TheLuc -= luot;
+            t.DNms = Date.now();
             const PT = [], E = [], B = [];
             for (let k = 0; k < luot; k++) {
               const g = db.user.Gamer, bac0 = g.Bac;
@@ -6494,7 +6537,7 @@
               const c2 = +((g.GhiChuTrongNgay.match(/MuaGaKNB(\d+);/) || [])[1] || 0), v = g.Vip | 0, n = c2 + 1;
               const toiDa = v < 0 ? 1 : v < 5 ? 2 : v < 7 ? 6 : v < 10 ? 15 : 45, gia2 = n < 2 ? 15 : n < 6 ? 35 : n < 15 ? 10 + n * 5 : n * 10 - 60;
               if (c2 >= toiDa) return tbErr(ws, M, "Đã hết lượt mua gà hôm nay");
-              if (g.Vang < gia2) return tbErr(ws, M, "Khong du KNB");
+              if (g.Vang < gia2) return tbErr(ws, M, "Không đủ vàng");
               g.Vang -= gia2;
               db.user.GiaTriThoiGian.TheLuc = (db.user.GiaTriThoiGian.TheLuc || 0) + 8;
               g.GhiChuTrongNgay = g.GhiChuTrongNgay.replace(/MuaGaKNB\d+;/g, "") + "MuaGaKNB" + String(n).padStart(2, "0") + ";";
@@ -6658,7 +6701,11 @@
             d = d || {};
             const rec = db.user.GiangHo.find((x2) => x2.GiangHoIdx === (d.GiangHoIdx || 0));
             const x = rec && rec.NhiemVu[d.NhiemVuIdx || 0];
-            if (db.user.Gamer.Vang < 5) return send(ws, "NotifyResetLuotGiangHo", { ErrorCode: 1, ErrorMessage: "Khong du vang" });
+            {
+              const c = ((cfgGH()[d.GiangHoIdx || 0] || {}).NhiemVuList || [])[d.NhiemVuIdx || 0];
+              if (!x || !c || x.T < c.SoLuot1Ngay) return tbErr(ws, "NotifyResetLuotGiangHo", "Cửa này vẫn còn lượt");
+            }
+            if (db.user.Gamer.Vang < 5) return send(ws, "NotifyResetLuotGiangHo", { ErrorCode: 1, ErrorMessage: "Không đủ vàng" });
             db.user.Gamer.Vang -= 5;
             if (x) x.T = 0;
             db.save();
@@ -7930,6 +7977,7 @@
       if (!h) throw Error("khong co lenh " + m);
       const L = ra = [];
       try {
+        globalThis.__nhip();
         h(ws, d);
       } finally {
         ra = null;
@@ -7965,6 +8013,7 @@
       thay,
       goi,
       nguoi() {
+        globalThis.__nhip();
         return JSON.parse(JSON.stringify(globalThis.__moc.db.user));
       },
       co() {
