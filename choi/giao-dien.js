@@ -118,7 +118,7 @@ const saoTran=r=>r.Battle.Team1Data?.SoSao||saoCua(S.kq.ai,S.kq.cua)||1;
 const LUAT_CHISO=h=>{try{LUAT.goi('RequestGetInfo');const x=__moc.minh().find(x=>x.HID===h.HID);return x||h}catch(e){console.warn(e);return h}};
 const CS={Menh:'Mệnh',Ngoai:'Ngoại',Than:'Thân',ThanPhap:'Thân',Khi:'Khí',Noi:'Khí'};
 const duDuyen=(d,h)=>{const L=d.DoiTuong||[];if(d.LoaiDuyenPhanStr==='CungDoi'){const T=raTran().map(x=>x.Name);return L.every(k=>T.includes(k))}const D=[...U.TrangBiList,...U.VoCongList].filter(x=>x.HID===h.HID).map(x=>x.Name.replace(/_(SS|S|A|B)$/,''));return L.length>0&&L.some(k=>D.includes(k.replace(/_(SS|S|A|B)$/,'')))};
-const chuDuyen=d=>`${(d.DoiTuong||[]).map(k=>esc(ten(k))).join(', ')}${d.LoaiDuyenPhanStr==='CungDoi'?' cùng đội':''}: ${CS[d.ChiSoDuyenStr]||''} +${d.HeSo}%`;
+const chuDuyen=d=>`${(d.DoiTuong||[]).map(k=>esc(ten(k))+(k.startsWith("NV_")&&!PB.moNV(k)?` (bản ${PB.banNV(k).so})`:"")).join(', ')}${d.LoaiDuyenPhanStr==='CungDoi'?' cùng đội':''}: ${CS[d.ChiSoDuyenStr]||''} +${d.HeSo}%`;
 const di=m=>MAN[m]();
 // ---- tran ----
 const vaoTran=async(r,lai)=>{const l=++luot,B=r.Battle,D=raTran(),E=B.SpawnInfoList.filter(s=>s.TeamID),A=B.SpawnInfoList.filter(s=>!s.TeamID);canh3=true;donSan();N.datNen(S.kq.nen);camTran();
