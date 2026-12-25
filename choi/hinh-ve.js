@@ -1,5 +1,5 @@
 // Bo hinh nut ve cho ban nay (cung net voi ban phac)
-{const N="#5d4f52",X="#4a9d62",C="#e8973a",V="#f3c75f";
+{const N="#5d4f52",X="#4a9d62",C="#e8973a",V="#f3c75f",D="#d2542f",T="#fffdf8";
 const I={
 thanh:`<path fill="${X}" d="M12 2 3.5 7.2c1.6.2 2.6-.1 3.4-.7h10.2c.8.6 1.8.9 3.4.7z"/><path fill="${N}" d="M7 7.5h10v3H7z"/><path fill="${X}" d="M2 13.6c1.8.2 3-.2 4-1.2h12c1 1 2.2 1.4 4 1.2L19 10.4H5z"/><path fill="${N}" d="M5 14.5h14V21h-4.6v-3.2a2.4 2.4 0 0 0-4.8 0V21H5z"/>`,
 phai:`<circle cx="8" cy="8" r="3.2" fill="${N}"/><path fill="${N}" d="M2 20c0-4.6 2.4-7.4 6-7.4s6 2.8 6 7.4z"/><circle cx="16.6" cy="9.4" r="2.6" fill="${X}"/><path fill="${X}" d="M15.4 20h6.4c0-3.9-1.9-6.6-5-6.6-.9 0-1.6.2-2.2.6 1 1.6 1.2 3.700.8 6z"/><path fill="${C}" d="M3.6 6.200 8 2.200l4.400 4z"/>`,
@@ -23,5 +23,15 @@ ruong:`<path fill="${C}" d="M3 10V8.500A4.500 4.500 0 0 1 7.500 4h9A4.500 4.500 
 khoa:`<path fill="none" stroke="${N}" stroke-width="2.4" d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3"/><rect x="4.500" y="10.500" width="15" height="11" rx="2.500" fill="${N}"/><path fill="${V}" d="M12 14a1.700 1.700 0 0 1 .9 3.100l.4 2h-2.600l.4-2A1.700 1.700 0 0 1 12 14z"/>`,
 lo:`<path fill="none" stroke="${N}" stroke-width="2" stroke-dasharray="3 2.400" d="M5 19c6 0 3-7 8-7s2-6 6-6"/><circle cx="5" cy="19" r="2.800" fill="${X}"/><circle cx="12.500" cy="12" r="2.600" fill="${V}"/><path fill="${C}" d="M18.200 2h1.600v9h-1.600z"/><path fill="${C}" d="m18 2-6 2.200L18 6.400z"/>`,
 sao:`<path fill="${V}" stroke="#c9822a" stroke-width="1.100" stroke-linejoin="round" d="m12 2.500 2.900 6 6.600.9-4.800 4.600 1.200 6.500-5.900-3.200-5.900 3.200 1.200-6.500L2.500 9.400l6.600-.9z"/>`};
+Object.assign(I,{ve:`<path d="M10 4 3.500 10.500 10 17M4.500 10.500H15a5.500 5.500 0 0 1 0 11h-3" transform="translate(0 -1)" stroke="${T}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+kiem:`<path d="M4 3l12.500 12.500M20 3 7.500 15.500" stroke="${T}" stroke-width="2.800" stroke-linecap="round"/><path d="m13.500 18.500 5-5M10.500 18.500l-5-5M18 17l3 3M6 17l-3 3" stroke="${V}" stroke-width="2.600" stroke-linecap="round"/>`,
+dau:`<path d="m4 12.500 5.500 5.500L20 6.500" stroke="${T}" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/>`,
+doiH:`<circle cx="12" cy="7" r="3.600" fill="${C}"/><path d="M5.500 20c0-5 2.500-8 6.500-8s6.500 3 6.500 8z" fill="${C}"/><circle cx="4.800" cy="9.500" r="2.600" fill="${N}"/><circle cx="19.200" cy="9.500" r="2.600" fill="${N}"/><path d="M.8 19c0-3.600 1.300-5.800 4-5.800M23.200 19c0-3.600-1.300-5.800-4-5.800" stroke="${N}" stroke-width="2.600" stroke-linecap="round"/>`,
+tran:`<path d="M3 5.500 12 2l9 3.500v13L12 22l-9-3.500z" fill="${X}"/><g fill="${T}"><circle cx="8" cy="8.500" r="1.900"/><circle cx="16" cy="8.500" r="1.900"/><circle cx="12" cy="12.500" r="1.900"/><circle cx="8" cy="16.500" r="1.900"/><circle cx="16" cy="16.500" r="1.900"/></g>`,
+deTu:`<path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z" fill="#4a86c5"/><path d="M5 18.500h14V21H7a2 2 0 0 1-2-2z" fill="${N}"/><circle cx="12" cy="8.500" r="2.400" fill="${T}"/><path d="M7.800 15.500c0-2.700 1.600-4 4.200-4s4.200 1.300 4.200 4z" fill="${T}"/>`,
+tui:`<path d="M8.500 7C5 9.500 3 13 3 16.500 3 20 5.500 21.500 12 21.500s9-1.500 9-5C21 13 19 9.500 15.500 7z" fill="${D}"/><path d="M7 3.500c1.500 1 2.500 1 5 0 2.500 1 3.500 1 5 0L15.500 7h-7z" fill="${N}"/><path d="M8 7.200h8" stroke="${V}" stroke-width="2.400" stroke-linecap="round"/>`,
+sach:`<path d="M12 6C9.500 4 6 3.800 2.500 4.500v14C6 17.800 9.500 18 12 20c2.500-2 6-2.200 9.500-1.500v-14C18 3.800 14.500 4 12 6z" fill="${C}"/><path d="M12 6v14" stroke="${T}" stroke-width="1.800"/>`,
+doiN:`<path d="M4 9h13l-4-4M20 15H7l4 4" stroke="${N}" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>`,
+toi:`<path d="m4 5 7 7-7 7M13 5l7 7-7 7" stroke="${N}" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>`});
 window.ic=(k,s=26)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none">${I[k]}</svg>`;
 }
