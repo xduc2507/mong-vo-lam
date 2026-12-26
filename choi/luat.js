@@ -3692,7 +3692,8 @@
           const k = (db.user.BCsv.ngayN || 0) * 1e3;
           return Array.from({ length: n }, (_, i) => bcBot(BC_ID0 + k + i + 1));
         }
-        function bcDanh(b) {
+        const TD_BUOC = 0.012, tdMul = (id) => (db.user.BCsv.tdM || 0.85) + 0.1 * (lkRng(id + 777)() - 0.5);
+        function bcDanh(b, mulM = b.mul) {
           const { simulate } = require_battle();
           const me = doiMinh(), tb = (f) => me.reduce((a, u) => a + (u[f] || 0), 0) / Math.max(1, me.length);
           const foes = b.nv.slice(0, Math.max(1, me.length)).map((c, i) => ({
@@ -3702,10 +3703,10 @@
             Costume: c,
             SkillGoc: cfgNV(c).VoCongMacDinhStr,
             SkillGocLevel: (me[i] || {}).SkillGocLevel || 1,
-            Menh: tb("Menh") * b.mul,
-            Ngoai: tb("Ngoai") * b.mul,
-            ThanPhap: tb("ThanPhap") * b.mul,
-            Noi: tb("Noi") * b.mul,
+            Menh: tb("Menh") * mulM,
+            Ngoai: tb("Ngoai") * mulM,
+            ThanPhap: tb("ThanPhap") * mulM,
+            Noi: tb("Noi") * mulM,
             PosX: Math.floor(i / 3),
             PosY: 1 + i % 3
           }));
@@ -5722,11 +5723,20 @@
             if (g.Bac < tien) return tbErr(ws, M, "Khong du bac de cuoc");
             if ((db.user.BCsv.td | 0) >= 60) return tbErr(ws, M, "Hết 60 lượt thách đấu hôm nay");
             db.user.BCsv.td = (db.user.BCsv.td | 0) + 1;
-            const kq = bcDanh(b), L = g.ThangThachDauList = g.ThangThachDauList || [];
+            const L = g.ThangThachDauList = g.ThangThachDauList || [];
+            if (tien && L.includes(id)) {
+              db.user.BCsv.td--;
+              return tbErr(ws, M, "Hôm nay đã thắng người này, đấu lại thì không cược");
+            }
+            const kq = bcDanh(b, tdMul(id));
             if (kq.win) {
               g.Bac += tien;
               if (!L.includes(id)) L.push(id);
             } else g.Bac -= tien;
+            if (tien) {
+              const sv = db.user.BCsv;
+              sv.tdM = Math.max(0.6, Math.min(2.5, (sv.tdM || 0.85) + (kq.win ? 1 : -1) * TD_BUOC * tien / g.Level / 1e3));
+            }
             log("== ThachDau", b.name, "cuoc", tien, "thang:", kq.win);
             db.save();
             send(ws, M, {
