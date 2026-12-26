@@ -18,6 +18,6 @@ const duong=(a,b)=>{const P=new Map([[a,-1]]),Q=[a];for(let h=0;h<Q.length&&!P.h
 window.themNguoi=(q,id,di)=>{q.nho=id;NG.push({q,id,di,nghi:1+Math.random()*6,D:[]})};
 window.nguoiThanh=()=>NG;
 window.buocThanh=dt=>{if(!cu)return;
- for(const n of NG){if(!n.di||!C.VS.has(n.q))continue;const p=n.q.g.position;if(!n.D.length){if((n.nghi-=dt)>0)continue;for(let k=0;k<12;k++){const b=Math.random()*Y.length|0;if(!Y[b])continue;const[x,z]=xz(b);if(NG.some(m=>{if(m===n)return 0;const e=m.D.length?xz(m.D.at(-1)):[m.q.g.position.x,m.q.g.position.z];return Math.hypot(e[0]-x,e[1]-z)<2.3}))continue;n.D=duong(o_(p.x,p.z),b);if(n.D.length)break}n.nghi=4+Math.random()*8;if(!n.D.length)continue;n.q.choi('chay');if(n.q.ac.chay)n.q.ac.chay.timeScale=.62}
-  const[x,z]=xz(n.D[0]),dx=x-p.x,dz=z-p.z,l=Math.hypot(dx,dz),b=1.15*dt;if(l<=b){n.D.shift();if(!n.D.length)n.q.choi('dung')}else{p.x+=dx/l*b;p.z+=dz/l*b;n.q.gocT=Math.atan2(dx,dz)}}};
+ for(const n of NG){if(!n.di||!C.VS.has(n.q))continue;const p=n.q.g.position;if(!n.D.length){if((n.nghi-=dt)>0)continue;for(let k=0;k<12;k++){const b=Math.random()*Y.length|0;if(!Y[b])continue;const[x,z]=xz(b);if(NG.some(m=>{if(m===n)return 0;const e=m.D.length?xz(m.D.at(-1)):[m.q.g.position.x,m.q.g.position.z];return Math.hypot(e[0]-x,e[1]-z)<2.3}))continue;n.D=duong(o_(p.x,p.z),b);if(n.D.length)break}n.nghi=4+Math.random()*8;if(!n.D.length)continue;n.q.choi('chay');if(n.q.ac.chay)n.q.ac.chay.timeScale=.56}
+  const[x,z]=xz(n.D[0]),dx=x-p.x,dz=z-p.z,l=Math.hypot(dx,dz),b=1.9*dt;if(l<=b){n.D.shift();if(!n.D.length)n.q.choi('dung')}else{p.x+=dx/l*b;p.z+=dz/l*b;n.q.gocT=Math.atan2(dx,dz)}}};
 }
