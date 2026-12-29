@@ -8423,7 +8423,7 @@
           x.Luc = Math.max(x.Luc, den);
         }
         function smRec() {
-          const u = db.user, t = now(), s = u.SMsv2 || (u.SMsv2 = { ngay: "", luot: 0, diem: 0, bi: [], L: LOAI.map((Ma, i) => ({ Ma, Cap: i ? 0 : 1, Co: 0, Luc: t, Xong: 0 })) });
+          const u = db.user, t = now(), s = u.SMsv2 || (u.SMsv2 = { lap: t, ngay: "", luot: 0, diem: 0, bi: [], L: LOAI.map((Ma, i) => ({ Ma, Cap: i ? 0 : 1, Co: 0, Luc: t, Xong: 0 })) });
           if (s.ngay !== ngay()) {
             s.ngay = ngay();
             s.luot = 0;
@@ -8514,10 +8514,30 @@
           if (!L.length) loi("Chưa có gì để thu, hoặc kho và thể lực đã đầy");
           return { PhanThuongList: L, Info: smTT(s) };
         });
-        const SMB = 30, smMay = (i) => c.lkBot(i * 300), smBot = (i) => {
+        const smTen = (() => {
+          const da = new Set(Array.from({ length: SO }, (_, k) => tenBot(k + 1))), L = [];
+          for (let i = 1; L.length < 30; i++) {
+            const t = HO[i * 7 % HO.length] + " " + TEN[i * 5 % TEN.length];
+            if (!da.has(t)) {
+              da.add(t);
+              L.push(t);
+            }
+          }
+          return L;
+        })();
+        const SMB = 30, smMay = (i) => ({ ...c.lkBot(i * 300), name: smTen[i - 1] }), smBot = (i) => {
           const b = smMay(i);
-          return { ID: i, Ten: b.name, May: true, Cap: b.level, Nv: b.nv[0], CapSonMon: 1 + i % 8 };
+          return { ID: i, Ten: b.name, May: true, Cap: b.level, Nv: b.nv[0], CapSonMon: smCapMay(i), ThuongBac: smThuong(i) };
         };
+        const smCapMay = (i) => 1 + i % 8, smThuong = (i) => 2e4 + 5e3 * (smCapMay(i) - 1), SM_DE = 1.2, SM_BUOC = 0.5;
+        function smDich(i) {
+          const b = smMay(i), m = SM_DE + SM_BUOC * (smCapMay(i) - 1);
+          return c.lkBot(5e3 + (i * 37 + Math.floor(now() / 864e5) * 11) % 4900).nv.map((n, k) => {
+            const v = c.cfgNV(n), x = { ...v, HID: 101 + k, Name: n, Costume: n, Level: b.level, SkillGoc: v.VoCongMacDinhStr, SkillGocLevel: Math.min(10, 1 + Math.floor(b.level / 8)), PosX: Math.floor(k / 3), PosY: 1 + k % 3 };
+            for (const q of ["Menh", "Ngoai", "ThanPhap", "Noi"]) x[q] = (v[q] + (v[q + "TT"] || 0) * (b.level - 1)) * m;
+            return x;
+          });
+        }
         lenh("DoThamSonMon", () => {
           smKhoa();
           const s = smRec(), L = [];
@@ -8534,16 +8554,23 @@
           if (!(i >= 1 && i <= SMB)) loi("Hãy do thám một sơn môn trước");
           if (s.luot >= SM_LUOT) loi("Hôm nay đã hết lượt tập kích");
           if (s.bi.includes(i)) loi("Hôm nay đã tập kích sơn môn này");
-          const b = smMay(i), r = c.lkDanh(b, b.mul), thang = r.win === 1;
+          const r = require_battle().simulate(c.doiMinh(), smDich(i), { name1: G().DisplayName, name2: smMay(i).name, khiThe1: G().KhiThe }), thang = r.win === 1;
           s.luot += 1;
           s.bi.push(i);
           if (thang) s.diem += 10;
-          return { Battle: r.replay, Thang: thang, PhanThuongList: phat(thang ? [["BAC", 4e4], ["VP_GO", 30], ["VP_DA", 30]] : []), Info: smTT(s) };
+          return { Battle: r.replay, Thang: thang, PhanThuongList: phat(thang ? [["BAC", smThuong(i)], ...["VP_GO", "VP_DA"].map((k) => [k, Math.min(30, Math.max(0, smDong("CHINH_SANH", s.L[0].Cap)[1] - c.soVP("VatPhamTieuThuList", k)))])] : []), Info: smTT(s) };
         });
+        const SM_NHIP = [[0, 0], [1, 5], [2, 25], [4, 140], [7, 1085], [14, 6410], [30, 17650], [60, 31700], [120, 67250]], SM_TOC = [1.15, 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3];
+        const smDiemMay = (ng) => {
+          const i = SM_NHIP.findIndex((x) => x[0] > ng);
+          if (i < 0) return 67250;
+          const [a, u] = SM_NHIP[i - 1], [b, v] = SM_NHIP[i];
+          return Math.round(u + (v - u) * (ng - a) / (b - a));
+        };
         lenh("TopSonMon", () => {
           smKhoa();
-          const s = smRec();
-          return { Top: Array.from({ length: 9 }, (_, k) => ({ ...smBot(k + 1), Diem: 365 - k * 35 })).concat({ ID: 0, Ten: G().DisplayName, Toi: true, May: false, Cap: G().Level, Nv: (c.doiMinh()[0] || {}).Name || "", Diem: s.diem }).sort((a, b) => b.Diem - a.Diem) };
+          const s = smRec(), ng = Math.max(0, now() - (s.lap || now())) / 864e5;
+          return { Top: Array.from({ length: 9 }, (_, k) => ({ ...smBot(k + 1), Diem: smDiemMay(ng * SM_TOC[k]) })).concat({ ID: 0, Ten: G().DisplayName, Toi: true, May: false, Cap: G().Level, Nv: (c.doiMinh()[0] || {}).Name || "", Diem: s.diem }).sort((a, b) => b.Diem - a.Diem) };
         });
         const BK_GIO = 5, BK_LUOT = 10, BK_BAC = { 1: 2e4, 2: 12e3, 3: 6e3, 4: 3e3 }, BK_TEN = { 1: "Ngọc", 2: "Kim", 3: "Ngân", 4: "Đồng" };
         function bkRec() {
