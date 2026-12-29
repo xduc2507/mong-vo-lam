@@ -90,6 +90,7 @@
       var P = 6e4;
       var NAC = 10 * P;
       var SAI = 15 * P;
+      var LAN = 3;
       var chu = (t) => new Date(t).toISOString().slice(0, 19);
       var gio = (u) => Math.max(Date.now(), u.NLsv && u.NLsv.dinh || 0);
       function nhip(u, k) {
@@ -100,7 +101,8 @@
           return now;
         }
         if (now >= s.dinh + NAC) s.dinh = now;
-        else if (now < s.dinh - SAI && (s.haKy !== s.ky || s.dinh - s.ha <= SAI)) {
+        else if (now < s.dinh - SAI && (s.haKy !== s.ky || s.dinh - s.ha <= SAI && (s.lan || 1) < LAN)) {
+          s.lan = s.haKy === s.ky ? (s.lan || 1) + 1 : 1;
           s.haKy = s.ky;
           s.ha = s.dinh = now;
           keo(u, now, k);
