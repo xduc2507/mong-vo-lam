@@ -84,6 +84,104 @@
     }
   });
 
+  // gio-ket.js
+  var require_gio_ket = __commonJS({
+    "gio-ket.js"(exports, module) {
+      var P = 6e4;
+      var NAC = 10 * P;
+      var SAI = 15 * P;
+      var chu = (t) => new Date(t).toISOString().slice(0, 19);
+      var gio = (u) => Math.max(Date.now(), u.NLsv && u.NLsv.dinh || 0);
+      function nhip(u, k) {
+        const s = u.NLsv, now = Date.now();
+        if (!s.dinh) {
+          s.dinh = now;
+          keo(u, now, k);
+          return now;
+        }
+        if (now >= s.dinh + NAC) s.dinh = now;
+        else if (now < s.dinh - SAI && (s.haKy !== s.ky || s.dinh - s.ha <= SAI)) {
+          s.haKy = s.ky;
+          s.ha = s.dinh = now;
+          keo(u, now, k);
+        }
+        return gio(u);
+      }
+      module.exports = { gio, nhip };
+      function keo(u, now, k) {
+        const so = (o, f, xa = 0) => {
+          if (o && o[f] > now + xa) o[f] = now + xa;
+        };
+        const ngay = (o, f, xa = 0) => {
+          if (o && o[f] && Date.parse(o[f] + "Z") > now + xa + 1e3) o[f] = chu(now + xa);
+        };
+        const g = u.Gamer || {};
+        if (u.BKsv2) {
+          so(u.BKsv2.giu, "Tu");
+          so(u.BKsv2.giu, "Thu");
+        }
+        so(u.LDsv2, "hoi");
+        so(u.GiaTriThoiGian, "TLms");
+        if (u.SMsv2) {
+          so(u.SMsv2, "lap");
+          for (const x of u.SMsv2.L || []) {
+            so(x, "Luc");
+            if (x.Xong && k.smGiay) so(x, "Xong", k.smGiay(x.Ma, x.Cap + 1) * 1e3);
+          }
+        }
+        const lm = u.LienMinh, L = u.LMsv && u.LMsv.lua;
+        if (lm) {
+          const cu = lm.DotLuaTraiTime;
+          ngay(lm, "DotLuaTraiTime");
+          if (L) {
+            if (L.dot === cu) L.dot = lm.DotLuaTraiTime;
+            ngay(L, "NextTimeGetExp", 7e3);
+            ngay(L, "NextTimeThoiLuaFree", P);
+            ngay(L, "NextTimeThoiLuaKNB", 6e3);
+          }
+        }
+        for (const x of g.KyNgoCaoNhan || []) ngay(x, "Time", (10 + 10 * (x.Loai | 0)) * P);
+        for (const x of g.KyNgoBanDo || []) ngay(x, "Time", 120 * P);
+        for (const x of g.KyNgoBangHuu || []) ngay(x, "Time", 120 * P);
+        for (const x of [...g.KyNgoThuongNhan || [], ...g.KyNgoTyThi || []]) ngay(x, "GioDi", 120 * P);
+        so(u.LKsv, "kc");
+        ngay(u.LuanKiem, "LastTimeGetDiem");
+        if (u.DNsv) {
+          so(u.DNsv, "start", k.dnHoi);
+          so(u.DNsv, "next", k.dnCd);
+          for (const i in u.DNsv.botT || {}) so(u.DNsv.botT, i);
+        }
+        if (u.BBsv) {
+          for (const x of u.BBsv.tl || []) so(x, "luc");
+          for (const i in u.BBsv.t || {}) so(u.BBsv.t, i);
+        }
+      }
+    }
+  });
+
+  // ngay-luot.js
+  var require_ngay_luot = __commonJS({
+    "ngay-luot.js"(exports, module) {
+      module.exports = (u) => {
+        const t = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+        let s = u.NLsv;
+        if (!s || !s.ky || !Array.isArray(s.da)) {
+          const d = u.NGsv || t;
+          s = u.NLsv = { ky: d, cuoi: d, da: [d] };
+        }
+        if (t !== s.cuoi) {
+          if (t > s.cuoi && !s.da.includes(t)) {
+            s.ky = t;
+            s.da.push(t);
+            if (s.da.length > 400) s.da.shift();
+          }
+          s.cuoi = t;
+        }
+        return s.ky;
+      };
+    }
+  });
+
   // path.js
   var require_path = __commonJS({
     "path.js"(exports, module) {
@@ -1379,6 +1477,8 @@
   var require_handlers = __commonJS({
     "handlers.js"(exports, module) {
       require_gio_vn();
+      var gioKet = require_gio_ket();
+      var ngayLuot = require_ngay_luot();
       var DE_AI = [0.4, 0.85, 0.85, 0.85, 0.85, 0.85, 0.8, 0.75, 0.65, 0.6];
       var heSoDe = (i) => DE_AI[i] ?? 0.5;
       globalThis.heSoDe = heSoDe;
@@ -1856,7 +1956,7 @@
         if (dh.BatQuaiTranType === void 0) dh.BatQuaiTranType = 0;
         if (user.ThuCuoi.ThuCuoiList.length && !user.Gamer.GhiChu.includes("ChonNguaLanDau;")) user.Gamer.GhiChu += "ChonNguaLanDau;";
         {
-          const ngay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+          const ngay = ngayLuot(user);
           if (user.NGsv !== ngay) {
             user.NGsv = ngay;
             user.Gamer.GhiChuTrongNgay = "";
@@ -1975,7 +2075,7 @@
             x.Quantity += n;
           }
         }
-        const homNay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+        const homNay = ngayLuot(user);
         if (user.Gamer.NgayLuotGH !== homNay) {
           user.Gamer.NgayLuotGH = homNay;
           for (const r of user.GiangHo) for (const x of r.NhiemVu || []) x.T = 0;
@@ -3025,7 +3125,8 @@
         const KN_TN = [["VP_HOP_VANG", 30], ["VP_TRUYEN_CONG_2", 1e3], ["VP_DOI_TEN_BANG", 400], ["VC3", 600], ["VC2", 200]];
         const TL_MAX = 100, TL_HOI = 30 * 6e4, DN_CHO = [40, 40, 40, 40, 40, 40, 20, 20, 20, 10, 10, 10, 5, 0];
         globalThis.__nhip = () => {
-          const u = db.user, t = u.GiaTriThoiGian, now = Date.now(), nay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+          const u = db.user, t = u.GiaTriThoiGian, nay = ngayLuot(u);
+          const now = gioKet.nhip(u, { dnHoi: DN_HOI * 1e3, dnCd: DN_CD * 1e3, smGiay: globalThis.__smGiay });
           if (u.NGsv !== nay) {
             u.NGsv = nay;
             u.Gamer.GhiChuTrongNgay = "";
@@ -3047,7 +3148,7 @@
             delete t.TLms;
             return;
           }
-          if (!(t.TLms <= now)) t.TLms = now;
+          if (!t.TLms) t.TLms = now;
           const n = Math.floor((now - t.TLms) / TL_HOI);
           if (n > 0) {
             t.TheLuc = Math.min(TL_MAX, t.TheLuc + n);
@@ -3206,7 +3307,7 @@
           }
         }
         const hcGiaHoiSinh = (hc) => 20 * ((hc.sv.hoiSinh || 0) + 1);
-        const hcNgay = () => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+        const hcNgay = () => ngayLuot(db.user);
         function hcNhan(hc) {
           const pt = (hc.doc.NhanThuong ? [] : hc.sv.cho || []).map(([c, n]) => phatThuong(c, n)).filter(Boolean);
           hc.doc.NhanThuong = true;
@@ -3382,7 +3483,7 @@
           const u = db.user, L = u.LuanKiem;
           u.LKsv = u.LKsv || {};
           if (!(L.Hang >= 1)) L.Hang = LK_MAX;
-          const ngay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+          const ngay = ngayLuot(u);
           if (u.LKsv.ngay !== ngay) {
             u.LKsv.ngay = ngay;
             L.LuotLuanKiem = 0;
@@ -3630,7 +3731,7 @@
         const BC_ID0 = 2e6;
         const bcLuotVip = (v) => v < 4 ? 6 : v >= 13 ? 11 : [7, 7, 8, 8, 9, 9, 9, 10, 10][v - 4];
         function bcRec() {
-          const u = db.user, ngay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+          const u = db.user, ngay = ngayLuot(u);
           u.BCsv = u.BCsv || {};
           if (u.BCsv.ngay !== ngay) {
             u.BCsv.ngay = ngay;
@@ -3830,7 +3931,20 @@
           };
         }
         let CFG_DTLM = null, CFG_CTLM = null;
-        const cfgDTLM = () => CFG_DTLM || (CFG_DTLM = JSON.parse(fs.readFileSync(path.join("S:/", "data", "cfg_doithuonglm.json"), "utf8")));
+        const cfgDTLM = () => {
+          if (!CFG_DTLM) {
+            CFG_DTLM = JSON.parse(fs.readFileSync(path.join("S:/", "data", "cfg_doithuonglm.json"), "utf8"));
+            CFG_DTLM.Bac2.SoLuong = LM_DOI_BAC;
+          }
+          return CFG_DTLM;
+        };
+        const LM_DOI_BAC = 1e6, LM_NV_BAC = 1250;
+        const lmDoiMo = (c) => {
+          const P = globalThis.PB, k = c.CodeName;
+          if (k === "VP_CUSTOM_2") return false;
+          if (k === "VP_NGUYEN_KHI_DAN") return daRa("nguyenKhi");
+          return !/^TH_/.test(k) || !P || !P.moNV || P.moNV(k.replace(/^TH_/, "NV_"));
+        };
         const cfgCTLM = () => CFG_CTLM || (CFG_CTLM = JSON.parse(fs.readFileSync(path.join("S:/", "data", "cfg_congtrinhlm.json"), "utf8")));
         const LM_BOT0 = BC_ID0 + 6e5, LM_TEN = ["Thiên Long Hội", "Cái Bang Phân Đà", "Thanh Long Môn", "Hắc Phong Trại", "Bạch Vân Các", "Kim Ưng Đường"];
         const LM_CT = ["TuNghiaDuong", "ThienHaLau", "TangKiemCac"], LM_LV = ["TuNghiaLevel", "ThienHaLauLevel", "TangKiemCacLevel"];
@@ -3844,7 +3958,7 @@
         }
         function lmTV(gid, cong) {
           const b = bcBot(gid);
-          return { ID: gid, DisplayName: b.name, Vip: b.vip, CongHienLienMinh: cong, NhanVatDaiDien: b.nv[0] || "", VuKhi: lmVuKhi(), Online: true, KhiThe: 500 + gid % 997 * 3, NienThuItem: 0 };
+          return { ID: gid, May: true, DisplayName: b.name, Vip: b.vip, CongHienLienMinh: cong, NhanVatDaiDien: b.nv[0] || "", VuKhi: lmVuKhi(), Online: true, KhiThe: 500 + gid % 997 * 3, NienThuItem: 0 };
         }
         function lmToi() {
           const g = db.user.Gamer, cn = db.user.LienMinhCaNhan, h0 = db.user.HeroList.find((x) => x.HID === db.user.DoiHinh.ListRaTran.find((h) => h > 0));
@@ -3859,6 +3973,7 @@
           const k = id - 101, rnd = lkRng(id * 7 + 3);
           const lm = {
             ID: id,
+            May: true,
             DisplayName: LM_TEN[k],
             DiemCongHien: 0,
             TuNghiaLevel: 3 + Math.floor(rnd() * 8),
@@ -3882,8 +3997,8 @@
         }
         const lmBotDs = () => [101, 102, 103, 104, 105, 106].map(lmBot);
         function lmChuKy() {
-          const d = /* @__PURE__ */ new Date(), h = d.getUTCHours();
-          return d.toISOString().slice(0, 10) + "/" + (h >= 18 ? 2 : h >= 12 ? 1 : 0);
+          const h = (/* @__PURE__ */ new Date()).getUTCHours(), n = ngayLuot(db.user), cu = String((db.user.LMsv || {}).ck || "").split("/"), k = h >= 18 ? 2 : h >= 12 ? 1 : 0;
+          return n + "/" + (cu[0] !== n ? k : (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) === n ? Math.max(k, cu[1] | 0) : cu[1] | 0);
         }
         function lmNVMoi() {
           const g = db.user.Gamer;
@@ -3898,7 +4013,7 @@
           if (!u.LienMinhActivities) u.LienMinhActivities = { LienMinhID: 0, Contents: [] };
           if (u.LienMinh === void 0) u.LienMinh = null;
           const sv = u.LMsv || (u.LMsv = { ngay: "", ck: "", dt: {}, dtMot: {}, chat: [], lua: null });
-          const ngay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), lm = u.LienMinh;
+          const ngay = ngayLuot(u), homNay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), lm = u.LienMinh;
           if (sv.ngay !== ngay) {
             sv.ngay = ngay;
             sv.dt = {};
@@ -3913,7 +4028,7 @@
               if (lm.MinhChuID === g.ID && lm.XinGiaNhapList.length < 3) {
                 const id = LM_BOT0 + 9e3 + Math.floor(Math.random() * 900);
                 const b = bcBot(id);
-                if (!lm.ThanhVienList.some((x) => x.ID === id)) lm.XinGiaNhapList.push({ ID: id, DisplayName: b.name, Vip: b.vip, Level: b.level });
+                if (!lm.ThanhVienList.some((x) => x.ID === id)) lm.XinGiaNhapList.push({ ID: id, May: true, DisplayName: b.name, Vip: b.vip, Level: b.level });
               }
               lmLog("Các thành viên đã đăng hương, bang nhận thêm cống hiến.");
             }
@@ -3923,14 +4038,14 @@
             lmNVMoi();
           }
           if (lm && lm.MinhChuID !== g.ID && lm.PhoMinhChuID !== g.ID) {
-            const moc = Date.parse(ngay + "T20:00:00Z");
+            const moc = Date.parse(homNay + "T20:00:00Z");
             if (Date.now() >= moc && Date.now() < moc + 10 * 6e4 && Date.parse(lm.DotLuaTraiTime + "Z") < moc) {
               lm.DotLuaTraiTime = gioLocal(moc);
               lm.DotLuaTraiCount += 1;
               lmLog("Bang chủ đốt lửa trại.");
             }
           }
-          ntRec();
+          if (!globalThis.PB || !globalThis.PB.cua || globalThis.PB.cua("nienThu") && daRa("nienThu")) ntRec();
           if (lm) {
             const me = lm.ThanhVienList.find((x) => x.ID === g.ID);
             if (me) Object.assign(me, lmToi());
@@ -3981,6 +4096,25 @@
             CostThoiLuaVang: 3 * L.LuotThoiLuaKNB + 5,
             ThamGia: L.ThamGia
           };
+        }
+        const lmNgayLua = () => {
+          const sv = db.user.LMsv, n = ngayLuot(db.user);
+          if (!sv.luaN || sv.luaN.ngay !== n) sv.luaN = { ngay: n, dot: 0, nhip: 0 };
+          return sv.luaN;
+        };
+        const LM_LUA_NHIP = () => 1 + Math.floor(((cfgOT().ThoiGianDotLuaTrai || 10) * 60 - 7) / (cfgOT().ThoiGianGetExpLuaTrai || 7));
+        function lmExpLua() {
+          const lm = db.user.LienMinh, L = db.user.LMsv && db.user.LMsv.lua, N = lmNgayLua(), g = db.user.Gamer;
+          if (!lm || !L || !L.ThamGia || lm.DotLuaTraiCount < 1 || L.dot !== lm.DotLuaTraiTime) return 0;
+          const b = (cfgOT().ThoiGianGetExpLuaTrai || 7) * 1e3, tat = Date.parse(lm.DotLuaTraiTime + "Z") + (cfgOT().ThoiGianDotLuaTrai || 10) * 6e4, sau = Date.parse(L.NextTimeGetExp + "Z"), den = Math.min(Date.now(), tat);
+          if (den < sau) return 0;
+          const n = 1 + Math.floor((den - sau) / b), k = Math.min(n, LM_LUA_NHIP() - N.nhip);
+          L.NextTimeGetExp = gioLocal(sau + n * b);
+          if (k <= 0) return 0;
+          N.nhip += k;
+          const exp = k * Math.floor(g.Level * 20 * (100 + L.HeSoExp) / 100);
+          congExp(exp);
+          return exp;
         }
         function lmGuiLua(ws, M, extra = {}) {
           db.save();
@@ -4614,7 +4748,7 @@
           return (h >>> 0) / 4294967296;
         };
         function ldRec() {
-          const u = db.user, li = u.LinhDuocInfo || (u.LinhDuocInfo = {}), g = u.Gamer, ngay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+          const u = db.user, li = u.LinhDuocInfo || (u.LinhDuocInfo = {}), g = u.Gamer, ngay = ngayLuot(u);
           if (!Array.isArray(li.LinhDuocLandList) || !li.LinhDuocLandList.length) li.LinhDuocLandList = [1, 2, 3, 4, 5, 6].map((i) => ({ ID: i, CurLinhDuoc: 0, StartGrowTime: gioLocal(0), Quantity: 0, GID: g.ID, ServerID: 1 }));
           li.LinhDuocAnTromList = li.LinhDuocAnTromList || [];
           li.LinhDuocActivity = li.LinhDuocActivity || [];
@@ -5200,6 +5334,7 @@
             }
           };
         }
+        const lmChu = (x) => typeof x === "string" ? x.normalize("NFC").replace(/\s+/g, " ").trim() : "", lmTenSai = (t) => t.length < 2 || t.length > 16 ? "Tên bang từ 2 đến 16 ký tự" : !/^[\p{L}\p{N} ]*$/u.test(t) ? "Tên bang chỉ gồm chữ, số và dấu cách" : LM_TEN.some((x) => x.normalize("NFC").toLowerCase() === t.toLowerCase()) ? "Tên bang đã có người dùng" : "";
         function lmHandlers() {
           const E = (ws, M, s) => tbErr(ws, M, s), N = (M) => (ws, s) => tbErr(ws, M, s);
           return {
@@ -5209,11 +5344,13 @@
               send(ws, "NotifyUpdateLienMinhData", { ErrorCode: 0, ErrorMessage: null, updateUserInfo: lmUp() });
             },
             RequestLapLienMinh(ws, d) {
-              const M = "NotifyLapLienMinh", u = db.user, g = u.Gamer, ten = String(d && d.DisplayName || "").trim();
+              const M = "NotifyLapLienMinh", u = db.user, g = u.Gamer, ten = lmChu(d && d.DisplayName);
               lmRec();
               if (u.LienMinh) return E(ws, M, "Chưởng môn đã có bang hội");
-              if (ten.length < 2 || ten.length > 16) return E(ws, M, "Tên bang từ 2 đến 16 ký tự");
-              if (LM_TEN.includes(ten)) return E(ws, M, "Tên bang đã có người dùng");
+              {
+                const sai = lmTenSai(ten);
+                if (sai) return E(ws, M, sai);
+              }
               if (g.Vang < 500) return E(ws, M, "Không đủ 500 vàng");
               g.Vang -= 500;
               const lm = {
@@ -5237,11 +5374,10 @@
               lm.ThanhVienList.push(lmToi());
               for (let i = 0; i < 4; i++) {
                 const b = bcBot(LM_BOT0 + 9e3 + i);
-                lm.XinGiaNhapList.push({ ID: b.id, DisplayName: b.name, Vip: b.vip, Level: b.level });
+                lm.XinGiaNhapList.push({ ID: b.id, May: true, DisplayName: b.name, Vip: b.vip, Level: b.level });
               }
               u.LienMinhCaNhan.RequestList = [];
               u.Gamer.LastTimeJoinLienMinh = gioLocal(Date.now());
-              u.LMsv.ck = "";
               lmRec();
               lmLog(g.DisplayName + " lập bang " + ten + ".");
               db.save();
@@ -5274,7 +5410,6 @@
               lm.ThanhVienList.push(lmToi());
               u.LienMinhCaNhan.RequestList = [];
               g.LastTimeJoinLienMinh = gioLocal(Date.now());
-              u.LMsv.ck = "";
               u.LMsv.chat = [];
               u.LienMinhActivities = { LienMinhID: id, Contents: [] };
               lmRec();
@@ -5323,7 +5458,6 @@
               const u = db.user, lm = lmRec();
               if (lm) log("== Roi bang", lm.DisplayName);
               u.LienMinh = null;
-              u.LienMinhCaNhan.NhiemVuList = [];
               u.LienMinhActivities = { LienMinhID: 0, Contents: [] };
               u.LMsv.chat = [];
               u.LMsv.lua = null;
@@ -5362,16 +5496,19 @@
               send(ws, M, { ErrorCode: 0, ErrorMessage: null, BangChuId: id });
             },
             RequestSuaThongBaoLienMinh(ws, d) {
-              const M = "NotifySuaThongBaoLienMinh", lm = lmRec(), s = String(d && d.content || "").slice(0, 200);
+              const M = "NotifySuaThongBaoLienMinh", lm = lmRec(), s = lmChu(d && d.content).replace(/[<>]/g, "").slice(0, 200);
               if (!lm || lm.MinhChuID !== db.user.Gamer.ID) return E(ws, M, "Chỉ bang chủ được sửa thông báo");
               lm.ThongBao = s;
               db.save();
               send(ws, M, { ErrorCode: 0, ErrorMessage: null, content: s });
             },
             RequestDoiTenBang(ws, d) {
-              const M = "NotifyDoiTenBang", lm = lmRec(), ten = String(d && d.NewName || "").trim();
+              const M = "NotifyDoiTenBang", lm = lmRec(), ten = lmChu(d && d.NewName);
               if (!lm || lm.MinhChuID !== db.user.Gamer.ID) return E(ws, M, "Chỉ bang chủ được đổi tên");
-              if (ten.length < 2 || ten.length > 16) return E(ws, M, "Tên bang từ 2 đến 16 ký tự");
+              {
+                const sai = lmTenSai(ten);
+                if (sai) return E(ws, M, sai);
+              }
               if (!truVP("VatPhamTieuThuList", "VP_DOI_TEN_BANG", 1)) return E(ws, M, "Cần 1 vật phẩm Đổi tên Bang");
               lm.DisplayName = ten;
               lmLog("Bang đổi tên thành " + ten + ".");
@@ -5393,7 +5530,7 @@
             RequestDoiThuongLienMinh(ws, d) {
               const M = "NotifyDoiThuongLienMinh", lm = lmRec(), sv = db.user.LMsv, cn = db.user.LienMinhCaNhan, k = d && d.DoiThuongCodename, c = cfgDTLM()[k];
               if (!lm) return E(ws, M, "Chưởng môn chưa có bang hội");
-              if (!c) return E(ws, M, "Không có phần thưởng này");
+              if (!c || !c.CodeName || !lmDoiMo(c)) return E(ws, M, "Không có phần thưởng này");
               if ((lm.TangKiemCacLevel | 0) < (c.TangKiemCacRequired | 0)) return E(ws, M, "Cần Tàng Kiếm Các cấp " + c.TangKiemCacRequired);
               if (c.DuyNhat && sv.dtMot[k]) return E(ws, M, "Phần thưởng này chỉ đổi được 1 lần");
               if (c.SoLanTrongNgay && (sv.dt[k] || 0) >= c.SoLanTrongNgay) return E(ws, M, "Hôm nay đã hết lượt đổi");
@@ -5418,7 +5555,7 @@
               } else if (nv.Count < nv.YeuCau) return E(ws, M, "Chưa hoàn thành nhiệm vụ");
               nv.Active = false;
               lmCongHien(nv.CongHienValue);
-              const pt = phatThuong("BAC", g.Level * 2e4);
+              const pt = phatThuong("BAC", g.Level * LM_NV_BAC);
               lmLog(g.DisplayName + " hoàn thành nhiệm vụ bang.");
               db.save();
               const r = ptResp([pt]);
@@ -5456,6 +5593,7 @@
             RequestSendChatLienMinh(ws, d) {
               const M = "NotifySendChatLienMinh", lm = lmRec(), sv = db.user.LMsv, s = String(d && d.Content || "").slice(0, 200);
               if (!lm) return E(ws, M, "Chưởng môn chưa có bang hội");
+              return E(ws, M, "Bang viên do máy điều khiển, chưa có trò chuyện");
               const it = { Name: db.user.Gamer.DisplayName, Content: s, SendTime: gioLocal(Date.now()) };
               sv.chat.push(it);
               if (Math.random() < 0.6) {
@@ -5472,6 +5610,9 @@
               const M = "NotifySetGioLuaTraiLienMinh", lm = lmRec();
               if (!lm || !lmQuyen()) return E(ws, M, "Chỉ bang chủ hoặc phó bang được đốt lửa trại");
               if (lmActive(lm)) return E(ws, M, "Lửa trại đang cháy");
+              if (lmNgayLua().dot) return E(ws, M, "Hôm nay đã đốt lửa trại, mai hãy đốt tiếp");
+              lmExpLua();
+              lmNgayLua().dot = 1;
               lm.DotLuaTraiTime = gioLocal(Date.now());
               lm.DotLuaTraiCount += 1;
               lmLog(db.user.Gamer.DisplayName + " đốt lửa trại.");
@@ -5501,12 +5642,7 @@
               const M = "NotifyGetExpLuaTrai", lm = lmRec();
               lmLua();
               const L = db.user.LMsv.lua, g = db.user.Gamer;
-              let exp = 0;
-              if (lmActive(lm) && L.ThamGia && Date.now() >= Date.parse(L.NextTimeGetExp + "Z") - 1500) {
-                exp = Math.floor(g.Level * 20 * (100 + L.HeSoExp) / 100);
-                congExp(exp);
-                L.NextTimeGetExp = gioLocal(Date.now() + (cfgOT().ThoiGianGetExpLuaTrai || 7) * 1e3);
-              }
+              const exp = lmExpLua();
               lmGuiLua(ws, M, { Exp: exp, UpdateUserInfo: lmUp({ HeroList: db.user.HeroList }) });
             },
             RequestLienMinhThoiLua(ws, d) {
@@ -5515,6 +5651,7 @@
               if (!lmActive(lm)) return E(ws, M, "Lửa trại chưa được đốt");
               const t = Date.parse((knb ? L.NextTimeThoiLuaKNB : L.NextTimeThoiLuaFree) + "Z");
               if (Date.now() < t - 1e3) return E(ws, M, "Chưa hết thời gian chờ");
+              if (!knb || g.Vang >= info.CostThoiLuaVang) lmExpLua();
               if (knb) {
                 if (g.Vang < info.CostThoiLuaVang) return E(ws, M, "Không đủ vàng");
                 g.Vang -= info.CostThoiLuaVang;
@@ -5559,7 +5696,7 @@
             send(ws, "NotifyNextLogonSuccess", { ErrorCode: 0, ErrorMessage: null });
           },
           RequestGetInfo(ws, d) {
-            globalThis.__moc = { gia: giaCuongHoa, minh: doiMinh, db, nap: loadDb, nd: { db, phatThuong, lkBot, lkDanh, doiMinh, soVP, truVP, cfgNV, doiTrong } };
+            globalThis.__moc = { gia: giaCuongHoa, minh: doiMinh, db, nap: loadDb, nd: { db, lmRec, lmLua, lmActive, lmNgayLua, lmQuyen, lmCapTV, lmDoiMo, cfgDTLM, cfgCTLM, LM_NV_BAC, LM_LUA_NHIP, phatThuong, lkBot, lkDanh, doiMinh, soVP, truVP, cfgNV, doiTrong } };
             try {
               if (db.user.LuanKiem && db.user.HeroList.length) {
                 lkRec();
@@ -8179,7 +8316,7 @@
       var SM = require_bang_sonmon();
       var CH = require_bang_cuahang();
       module.exports = ({ send, H }) => {
-        const c = new Proxy({}, { get: (_, k) => globalThis.__moc.nd[k] }), db = new Proxy({}, { get: (_, k) => c.db[k] }), now = () => Date.now(), ngay = () => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), G = () => db.user.Gamer;
+        const c = new Proxy({}, { get: (_, k) => globalThis.__moc.nd[k] }), db = new Proxy({}, { get: (_, k) => c.db[k] }), now = () => require_gio_ket().gio(db.user), ngay = () => require_ngay_luot()(db.user), G = () => db.user.Gamer;
         const rnd = (n) => Math.floor(Math.random() * n), chon = (a) => a[rnd(a.length)], loi = (s) => {
           throw { loi: s };
         };
@@ -8211,6 +8348,38 @@
             const h = H["Request" + l];
             if (h) H["Request" + l] = (ws, d) => mo(k) ? h(ws, d) : send(ws, "Notify" + l, { ErrorCode: 1, ErrorMessage: ten2 + " chưa mở" });
           }
+        if (H) for (const k of Object.keys(H)) {
+          const n = k.slice(7), q = /NienThu/.test(n) ? ["nienThu", "Niên Thú"] : /BangChien/.test(n) ? ["bangChien", "Bang chiến"] : /LienMinh|LuaTrai|^NangCapCongTrinh$|^DoiTenBang$|^Doi(Pho)?MinhChu$/.test(n) ? ["bangHoi", "Bang hội"] : null;
+          if (!q) continue;
+          const h = H[k];
+          H[k] = (ws, d) => mo(q[0]) ? h(ws, d) : send(ws, "Notify" + n, { ErrorCode: 1, ErrorMessage: q[1] + " chưa mở" });
+        }
+        lenh("BangHoiInfo", () => {
+          can("bangHoi", "Bang hội");
+          const lm = c.lmRec(), u = db.user, g = G(), cn = u.LienMinhCaNhan, sv = u.LMsv;
+          if (!lm) return { Bang: null, GiaLap: 500 };
+          const q = c.cfgDTLM(), tk = lm.TangKiemCacLevel | 0, Lu = c.lmLua(), N = c.lmNgayLua(), chay = !!c.lmActive(lm), CT = [["TuNghiaDuong", "TuNghiaLevel", "Tụ Nghĩa Đường"], ["ThienHaLau", "ThienHaLauLevel", "Thiên Hạ Lâu"], ["TangKiemCac", "TangKiemCacLevel", "Tàng Kiếm Các"]];
+          return {
+            Bang: lm,
+            LaBangChu: lm.MinhChuID === g.ID,
+            CoQuyen: !!c.lmQuyen(),
+            SoNguoiToiDa: c.lmCapTV(lm),
+            CongHien: cn.CongHien,
+            TichLuy: cn.CongHienLienMinh,
+            HuongMienPhi: !!cn.FreeCongHien,
+            NhiemVu: cn.NhiemVuList.map((x) => ({ No: x.NhiemVuNo, Mota: x.ClientDesc, Dem: x.Count, Can: x.YeuCau, DaNhan: !x.Active, NhanDuoc: x.Active && x.Count >= x.YeuCau, CongHien: x.CongHienValue, Bac: g.Level * c.LM_NV_BAC })),
+            CongTrinh: CT.map(([k, f, Ten], Type) => {
+              const v = c.cfgCTLM()[k], Cap = lm[f] | 0, Gia = v.CongHien[Cap + 1] || 0;
+              return { Type, Ten, Cap, GiaNang: Gia, GiaTri: v.Value[Cap], GiaTriSau: v.Value[Cap + 1] || "", NangDuoc: !!Gia && !!c.lmQuyen() && lm.DiemCongHien >= Gia };
+            }),
+            QuaDoi: Object.keys(q).filter((k) => c.lmDoiMo(q[k])).map((k) => {
+              const x = q[k], het = !!(x.DuyNhat && sv.dtMot[k]) || !!(x.SoLanTrongNgay && (sv.dt[k] || 0) >= x.SoLanTrongNgay);
+              return { Ma: k, CodeName: x.CodeName, SoLuong: x.SoLuong, CongHien: x.CongHien, CanTangKiem: x.TangKiemCacRequired | 0, MotLan: !!x.DuyNhat, MoiNgay: x.SoLanTrongNgay | 0, DaHet: het, DoiDuoc: !het && tk >= (x.TangKiemCacRequired | 0) && cn.CongHien >= x.CongHien };
+            }),
+            Lua: { DangChay: chay, ConGiay: chay ? Math.max(0, Math.ceil((Date.parse(lm.DotLuaTraiTime + "Z") + 6e5 - Date.now()) / 1e3)) : 0, DaDotHomNay: !!N.dot, DotDuoc: !!c.lmQuyen() && !chay && !N.dot, ThamGia: Lu.ThamGia, HeSo: Lu.HeSoExp, ConNhip: Math.max(0, c.LM_LUA_NHIP() - N.nhip), GiaThoiBac: Lu.CostThoiLuaBac, GiaThoiVang: Lu.CostThoiLuaVang, GioDot: c.lmQuyen() ? "" : "20:00" },
+            NhatKy: (u.LienMinhActivities || {}).Contents || []
+          };
+        });
         const HO = ["Lý", "Trương", "Vương", "Lệnh Hồ", "Đoàn", "Tiêu", "Mộ Dung", "Âu Dương", "Hoàng", "Triệu", "Độc Cô", "Nam Cung", "Trần", "Lâm", "Tạ", "Bạch"];
         const TEN = ["Vô Kỵ", "Phong", "Thiên Hành", "Tiểu Long", "Như Tuyết", "Vân Phi", "Kiếm Sầu", "Hạo Nhiên", "Nguyệt Nhi", "Trường Không", "Lăng Sương", "Bất Phàm", "Tịch Dao", "Minh Viễn", "Cuồng Đao", "Thanh Ca", "Ngạo Thiên", "Tử Yên"];
         const SO = 60, MUL = (i) => 1.15 - i * 8e-3, tenBot = (r) => {
@@ -8417,6 +8586,7 @@
         });
         const LOAI = ["CHINH_SANH", "TIEN_TRANG", "XUONG_GO", "XUONG_DA", "NHA_BEP", "VUON_THUOC"], SP = { TIEN_TRANG: "BAC", XUONG_GO: "VP_GO", XUONG_DA: "VP_DA", NHA_BEP: "THE_LUC", VUON_THUOC: "VP_NGUYEN_KHI_DAN" };
         const SM_CAP = 35, SM_BAC = 0.02, SM_GIA = 0.1, SM_LUOT = 5, TL_MAX = 100, smHe = (k) => k === "TIEN_TRANG" ? SM_BAC : 1, smDong = (k, lv) => SM[k].L[lv - 1];
+        globalThis.__smGiay = (k, lv) => (smDong(k, lv) || [0, 0, 0])[2];
         function smTinh(x, den) {
           const b = x.Cap && SP[x.Ma] && smDong(x.Ma, x.Cap);
           if (b) x.Co = Math.min(b[1] * smHe(x.Ma), x.Co + b[0] * smHe(x.Ma) * Math.max(0, den - x.Luc) / 864e5);
