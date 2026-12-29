@@ -132,3 +132,4 @@ textarea{font:600 19px/1.4 A,serif;color:#43352f;border:2px solid #cdbfa8;border
 .viecN{position:relative;display:flex;align-items:center;gap:12px;padding:10px 14px;width:100%;flex:none;border-left:5px solid #357f4b}.viecN b{font:italic 700 22px/1.2 A,serif;display:block}.viecN .tm{height:8px;margin-top:6px;background:#e6dccb;border:0}
 .day .do:after{right:18px;top:8px}
 .nenCo{display:flex;gap:18px;margin-top:8px;padding-top:8px;border-top:1px solid #e6ddce;font-size:17px}
+#app:is([data-man=camDia],[data-man=camCt],[data-man=luanKiem],[data-man=hacMocNhai]) .bao{top:40px}
