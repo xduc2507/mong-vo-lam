@@ -3126,7 +3126,8 @@
             g[k].push({ Exp: nv ? Math.trunc(Math.fround([2, 3, 4, 5][l] * nv.ExpThuong)) : g.Level * [100, 200, 400, 600][l], Loai: l, X: 1, Time: gioLocal(now + (10 + 10 * l) * 6e4) });
           } else if (loai === "BanDo") g[k].push({ Loai: lv(), Time: gioLocal(now + (30 + 30 * Math.floor(Math.random() * 4)) * 6e4) });
           else if (loai === "ThuongNhan") {
-            let [c, gia] = KN_TN[Math.floor(Math.random() * KN_TN.length)];
+            const ban = KN_TN.filter(([v]) => v !== "VP_TRUYEN_CONG_2" && (v !== "VP_DOI_TEN_BANG" || daRa("bangHoi")));
+            let [c, gia] = ban[Math.floor(Math.random() * ban.length)];
             if (c.startsWith("VC")) {
               const h = +c[2], ds = Object.keys(cfgVC()).filter((v) => cfgVC()[v].Hang === h);
               c = ds[Math.floor(Math.random() * ds.length)];
@@ -6568,7 +6569,7 @@
               if (g.Vang < x.Gia) return tbErr(ws, M, "Không đủ vàng");
               g.Vang -= x.Gia;
               pt = phatThuong(x.TenVP, 1);
-            } else pt = Math.random() < 0.5 ? phatThuong("VP_BOI_DUONG_DAN", 10) : phatThuong("BAC", g.Level * 5e3);
+            } else pt = Math.random() < 0.5 ? phatThuong("VP_BOI_DUONG_DAN", 10) : phatThuong("BAC", g.Level * 1250);
             L.splice(i, 1);
             db.save();
             send(ws, M, ptResp([pt]));
@@ -8217,7 +8218,7 @@
           return HO[x % HO.length] + " " + TEN[Math.floor(x / HO.length) % TEN.length];
         };
         const ten = (i) => i === 0 ? G().DisplayName : tenBot(i), VONG = ["Vòng 16", "Tứ kết", "Bán kết", "Chung kết"], HANG = ["", "Minh Chủ", "Kim Cương", "Vàng", "Bạc", "Đồng"];
-        const CUOC = 1e5, AN_MAX = 8e5, KC_MAX = 10, LD_VONG = 7, MANG = 5;
+        const CUOC = 1e5, AN_MAX = 8e5, KC_MAX = 10, LD_VONG = 7, MANG = 5, TH_GOC = 0.3, TH_DAU = 1.11, TH_SAU = 1.025;
         function rec() {
           const s = db.user.GHsv || (db.user.GHsv = { ngay: "", tang: {}, cup: null, ld: null, ldN: 0, hang: 5, thap: { tang: 1, mang: MANG }, kc: 0, kcT: [] }), n = ngay();
           if (s.ngay !== n) {
@@ -8226,14 +8227,30 @@
             s.kcT = [];
             s.ldN = 0;
             s.thap.mang = MANG;
+            {
+              const u = s.cup;
+              s.hoan = u && u.cuoc && !u.xong && u.ds.includes(u.cuoc) ? n : "";
+              if (s.hoan) G().Bac += CUOC;
+            }
             s.cup = null;
-            for (let i = 1; i <= SO; i++) s.tang[i] = (s.tang[i] || Math.max(1, Math.round((SO - i) / 3))) + rnd(3);
+            for (let i = 1; i <= SO; i++) s.tang[i] = (s.tang[i] || Math.max(1, Math.round((SO - i) * 1.5))) + rnd(3);
           }
           return s;
         }
         function danh(i, mul) {
           coDoi();
           const r = c.lkDanh({ ...c.lkBot(i), name: ten(i) }, mul);
+          return { thang: r.win === 1, tran: r.replay };
+        }
+        const TH_HE = (f) => TH_GOC * TH_DAU ** (Math.min(f, 20) - 1) * TH_SAU ** Math.max(0, f - 20), TH_NGUOI = (f) => Math.min(6, 1 + Math.floor((f - 1) / 3)), thMoc = (f) => Math.min(f, 5);
+        function danhThap(f, i) {
+          coDoi();
+          const m = TH_HE(f), lv = Math.min(10, 1 + Math.floor(f / 5)), dich = c.lkBot(5e3 + (f * 31 + Math.floor(now() / 864e5) * 7 + rec().thap.mang) % 4900).nv.slice(0, TH_NGUOI(f)).map((n, k) => {
+            const v = c.cfgNV(n), x = { ...v, HID: 101 + k, Name: n, Costume: n, SkillGoc: v.VoCongMacDinhStr, SkillGocLevel: lv, PosX: Math.floor(k / 3), PosY: 1 + k % 3 };
+            for (const q of ["Menh", "Ngoai", "ThanPhap", "Noi"]) x[q] = v[q] * m;
+            return x;
+          });
+          const r = require_battle().simulate(c.doiMinh(), dich, { name1: G().DisplayName, name2: ten(i), khiThe1: G().KhiThe });
           return { thang: r.win === 1, tran: r.replay };
         }
         const P8 = (a, b) => MUL(a) ** 8 / (MUL(a) ** 8 + MUL(b) ** 8), may = (a, b) => Math.random() < P8(a, b) ? a : b;
@@ -8285,11 +8302,11 @@
         const kcThuong = (i) => i <= 20 ? 3e4 : i <= 40 ? 2e4 : 1e4;
         const thapTT = (s) => {
           const f = s.thap.tang, bxh = Object.entries(s.tang).map(([i, t]) => ({ ...ngMay(+i), Tang: t })).concat({ ...ngMay(0), Tang: f - 1 }).sort((a, b) => b.Tang - a.Tang);
-          return { Tang: f, Mang: s.thap.mang, MangToiDa: MANG, ThuongBac: 2e4 + f * 5e3, ThuongVang: f % 5 ? 0 : f * 10, Top: bxh.slice(0, 10), ViTri: bxh.findIndex((x) => x.Toi) + 1 };
+          return { Tang: f, Mang: s.thap.mang, MangToiDa: MANG, ThuongBac: 2e4 + thMoc(f) * 5e3, ThuongVang: f % 5 ? 0 : thMoc(f) * 10, Top: bxh.slice(0, 10), ViTri: bxh.findIndex((x) => x.Toi) + 1 };
         };
         const cupTT = (s) => {
           const u = cup(s);
-          return { Vong: u.vong, TenVong: VONG[u.vong] || "", Xong: u.xong, VoDich: u.vd === null ? null : ngMay(u.vd), CuocID: u.cuoc, GiaCuoc: CUOC, CuocDuoc: !u.vong && !u.xong && !u.cuoc, ConLai: u.ds.includes(0), Ds: u.ds.map((i) => ({ ...ngMay(i), An: u.an[i] || 0 })) };
+          return { Vong: u.vong, TenVong: VONG[u.vong] || "", Xong: u.xong, VoDich: u.vd === null ? null : ngMay(u.vd), CuocID: u.cuoc, GiaCuoc: CUOC, HoanCuoc: s.hoan === s.ngay ? CUOC : 0, CuocDuoc: !u.vong && !u.xong && !u.cuoc, ConLai: u.ds.includes(0), Ds: u.ds.map((i) => ({ ...ngMay(i), An: u.an[i] || 0 })) };
         };
         const ldTT = (s) => {
           const l = lienDau(s);
@@ -8304,11 +8321,11 @@
           can("thiLuyenThap", "Thí Luyện Tháp");
           const s = rec(), t = s.thap;
           if (t.mang < 1) loi("Hết mạng hôm nay, mai quay lại");
-          const f = t.tang, k = danh(1 + f * 13 % SO, 0.55 + f * 0.03), qua = [];
+          const f = t.tang, k = danhThap(f, 1 + f * 13 % SO), qua = [];
           if (k.thang) {
             t.tang += 1;
-            qua.push(["BAC", 2e4 + f * 5e3]);
-            if (f % 5 === 0) qua.push(["VANG", f * 10]);
+            qua.push(["BAC", 2e4 + thMoc(f) * 5e3]);
+            if (f % 5 === 0) qua.push(["VANG", thMoc(f) * 10]);
           } else t.mang -= 1;
           return { Battle: k.tran, Thang: k.thang, PhanThuongList: phat(qua), Info: thapTT(s) };
         });
