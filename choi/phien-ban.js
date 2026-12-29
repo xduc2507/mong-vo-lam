@@ -9,7 +9,7 @@
   {so:'1.1.3',ten:'Bảo Khố và Lãnh Địa',ngay:'',them:'Bản gốc ra sau, bản web mở sớm. Lãnh Địa rút gọn cho một người chơi',ai:40,nd:'Thu của trong bảo khố, mở mang lãnh địa',co:['baoKho','lanhDia'],nv:[]},
   {so:'1.1.4',ten:'Lập bang',ngay:'',them:'Kéo từ bản 1.2 của game gốc lên sớm',ai:40,nd:'Lập bang, cống hiến, làm nhiệm vụ bang',co:['bangHoi'],nv:[]},
   {so:'1.1.5',ten:'Cửa Hàng Thần Bí',ngay:'',them:'Bản gốc ra sau, bản web mở sớm',ai:40,nd:'Đổi điểm lấy đồ, rút quẻ mỗi ngày',co:['cuaHangThanBi','tienNhan'],nv:[]},
-  {so:'1.2',ten:'Bang hội',ngay:'18/11/2014',ai:40,nd:'Đánh Đoạn Thiên, nâng võ công, cưỡi tọa kỵ',co:['doanThien','thamNgo','vatPham','leBao','toaKy','nguyenKhi'],nv:['NV_VUONG_TRUNG_DUONG','NV_LAM_TRIEU_ANH','NV_TRUONG_VO_KY','NV_TIEU_LONG_NU']},
+  {so:'1.2',ten:'Đoạn Thiên',ngay:'18/11/2014',ai:40,nd:'Chiến trường Đoạn Thiên, nâng võ công, cưỡi tọa kỵ',co:['doanThien','thamNgo','vatPham','leBao','toaKy','nguyenKhi'],nv:['NV_VUONG_TRUNG_DUONG','NV_LAM_TRIEU_ANH','NV_TRUONG_VO_KY','NV_TIEU_LONG_NU']},
   {so:'2.0',ten:'Quần Hùng Tranh Bá',ngay:'10/04/2015',ai:50,nd:'Công phá Quang Minh Đỉnh, thêm 10 ải',co:['quangMinhDinh'],nv:['NV_DONG_PHUONG_BAT_BAI','NV_DOC_CO_CAU_BAI','NV_TAY_MON_XUY_TUYET']},
   {so:'3.0',ten:'Hoàng Kim Giáp',ngay:'17/06/2015',ai:50,nd:'Trang bị hoàng kim',co:['hoangKim','khamNgoc'],nv:['NV_TRUONG_TAM_PHONG','NV_QUACH_TUONG','NV_DIEP_CO_THANH','NV_VO_NHAI_TU','NV_LY_TAM_HOAN','NV_PHONG_THANH_DUONG']},
   {so:'4.0',ten:'Mãnh Long Quá Giang',ngay:'18/08/2015',ai:70,nd:'Thần thú, chuyển sinh, thêm 20 ải',co:['thanThu','chuyenSinh'],nv:['NV_TAO_DIA_TANG','NV_BACH_PHAT_MA_NU','NV_HOANG_SAM_NU_TU']},
