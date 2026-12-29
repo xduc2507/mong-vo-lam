@@ -1,5 +1,5 @@
 // Dien lai tran danh do luat goc tinh (BattleReplay: SpawnInfoList + States) bang canh 3D
-{const KX=.72,KZ=.56,TO=1.25,GAN=1.1,ST={IDLE:1,THUONG:2,CHIEU:3,NIEM:4,DI:5,CHET:6,CHOANG:7,DINH:8};
+{const KX=.72,KZ=.56,TO=1.25,GAN=1.5,SAU=.66,ST={IDLE:1,THUONG:2,CHIEU:3,NIEM:4,DI:5,CHET:6,CHOANG:7,DINH:8};
 const DAU={2:'khoa',3:'mau',4:'doc',5:'phong',6:'yeu',7:'pha',8:'chay',13:'cham',15:'hut',16:'tang',61:'thu',39:'thu'};
 const KHOI=[[[1],'EFF_CHOANG'],[[39],'EFF_HO_THE'],[[3],'EFF_XUAT_HUYET'],[[4],'EFF_TRUNG_DOC'],[[8],'EFF_TAU_HOA']];
 window.maMau=c=>{if(!c)return null;const a=c.toLowerCase(),b=c.slice(3).toLowerCase();return coMau(a)?a:coMau(b)?b:null};
@@ -33,7 +33,7 @@ window.dungTran=(rep,{xong,chieu,dauNoi})=>{
   if(s.DauNoi){dauNoi?.(rep);return}
   if(s.VaoTran){const h=H.get(s.VaoTran.HID);if(h?.du){h.du=false;h.mp=s.VaoTran.MP;h.q=dung(h.ma,h.ben,s.SD.X,s.SD.Z,h.vk);C.vong(h.q.g.position,'#ffe39a',1.5,.45);C.keu('keu',.12,.2)}}
   if(s.SD){const d=s.SD,h=H.get(d.HID);if(song(h)){const q=h.q;switch(d.S){
-   case ST.THUONG:{const g=H.get(d.AT.TID);if(!song(g))break;q.nhin(g.q.g.position);const dai=Math.min(.75,Math.max(.35,d.AT.AS*.9)),ten=d.AT.CNbr%2?'danh_3':'danh_1';if(!(q.vo>0))q.choi(ten,dai);const xa=q.g.position.distanceTo(g.q.g.position)>2;
+   case ST.THUONG:{const g=H.get(d.AT.TID);if(!song(g))break;q.nhin(g.q.g.position);const dai=Math.min(.75,Math.max(.35,d.AT.AS*.9)),ten=d.AT.CNbr%2?'danh_3':'danh_1';if(!(q.vo>0))q.choi(ten,dai);const xa=(h.that||q.g.position).distanceTo(g.that||g.q.g.position)>2;
     if(xa)datSau(.16,()=>{if(song(h)&&song(g)){C.vetBay(q.g.position,g.q.g.position,C.MAU_HE[he(h)],{to:.24,dai:.14});C.keu('nem',.14,.12)}});else datSau(.25,()=>C.keu('can',.12,.12));break}
    case ST.CHIEU:raChieu(h,s);break;
    case ST.CHOANG:case ST.DINH:q.choi('choang');h.liet=true;break;
@@ -52,11 +52,11 @@ window.dungTran=(rep,{xong,chieu,dauNoi})=>{
   buoc(dt){if(het)return;t+=dt;for(let k=sau.length;k--;)if(sau[k][0]<=t)sau.splice(k,1)[0][1]();while(i<S.length&&S[i].T<=t){const s=S[i++];if(!s.da)xuLy(s)}
    cho.sort((a,b)=>a[0]-b[0]);while(cho.length&&cho[0][0]<=t){const[,s,v]=cho.shift();xuLy(s,v)}
    // chi tach hinh cho khoi chong len nhau, vi tri that trong luat giu nguyen
-   const DS=[...H.values()].filter(song);for(const h of DS){const[x,z,di,hx,hz]=oDau(h);h.di=di;h.hx=hx;h.hz=hz;h.e=P(x,z)}
-   for(let n=0;n<3;n++)for(let a=0;a<DS.length;a++)for(let b=a+1;b<DS.length;b++){const A=DS[a],K=DS[b],x=K.e.x-A.e.x,z=K.e.z-A.e.z,l=Math.hypot(x,z*.85);if(l>=GAN)continue;const f=(GAN-l)/2,u=l>.02?x/l:a%2?1:-1,v=l>.02?z/l:0;A.e.x-=u*f;A.e.z-=v*f;K.e.x+=u*f;K.e.z+=v*f}
+   const DS=[...H.values()].filter(song);for(const h of DS){const[x,z,di,hx,hz]=oDau(h);h.di=di;h.hx=hx;h.hz=hz;h.e=P(x,z);h.that=h.e.clone()}
+   for(let n=0;n<5;n++)for(let a=0;a<DS.length;a++)for(let b=a+1;b<DS.length;b++){const A=DS[a],K=DS[b],x=K.e.x-A.e.x,z=K.e.z-A.e.z,l=Math.hypot(x,z*SAU);if(l>=GAN)continue;const f=(GAN-l)/2,u=l>.02?x/l:a%2?1:-1,v=l>.02?z*SAU/l:0;A.e.x-=u*f;A.e.z-=v*f;K.e.x+=u*f;K.e.z+=v*f}
    for(const h of DS){const di=h.di,q=h.q,p=q.g.position,e=h.e;if(h.cho!==q){h.cho=q;p.x=e.x;p.z=e.z}const d=e.clone().sub(p),l=Math.hypot(d.x,d.z);
     // chay theo toc do that (khong theo quang moi khung, vi may cang muot thi quang do cang nho); buoc chan goc di 3,46 moi giay
-    let v=0;const vo=q.vo>0,tay=q.ten?.startsWith('danh')&&!(q.ac[q.ten]?.time>.28),xe=(di||l>.25)&&!tay;if(!vo&&l>.003&&dt>0){const b=Math.min(l,dt*(xe?Math.max(2.6,Math.min(7,l*6)):.4));p.x+=d.x/l*b;p.z+=d.z/l*b;v=b/dt}
+    let v=0;const vo=q.vo>0,tay=q.ten?.startsWith('danh')&&!(q.ac[q.ten]?.time>.28),xe=(di||l>(q.ten==='chay'?.1:.55))&&!tay;if(!vo&&l>.003&&dt>0){const b=Math.min(l,dt*(xe?Math.max(2.6,Math.min(7,l*6)):.12));p.x+=d.x/l*b;p.z+=d.z/l*b;v=b/dt}
     h.toc=(h.toc||0)+(v-(h.toc||0))*Math.min(1,dt*16);
     if(!vo&&!h.liet){const c=q.ten==='chay';if(xe&&h.toc>.5&&(c||q.ten==='dung'||q.ten?.startsWith('danh'))){if(di)q.gocT=Math.atan2(h.hx,h.hz);else if(l>.004)q.nhin(e);if(!c)q.choi('chay')}else if(c&&h.toc<.3)q.choi('dung');
      if(q.ten==='chay'&&q.ac.chay)q.ac.chay.timeScale=Math.max(.6,Math.min(1.4,h.toc/3.46))}

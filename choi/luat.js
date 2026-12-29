@@ -2910,6 +2910,11 @@
             return d;
           }
         };
+        const daRa = (k) => !globalThis.PB || !globalThis.PB.mo || globalThis.PB.mo(k);
+        const LOI_DOI = "Hãy xếp ít nhất một đệ tử ra trận";
+        const doiTrong = () => !db.user.DoiHinh.ListRaTran.some((h) => h > 0 && db.user.HeroList.some((x) => x.HID === h));
+        const lkKhoa = () => !daRa("luanKiem") ? "Luận Kiếm chưa mở" : db.user.Gamer.Level < 5 ? "Môn phái cần đạt cấp độ 5 để tham gia luận kiếm" : "";
+        const hcKhoa = () => !daRa("hacMocNhai") ? "Hắc Mộc Nhai chưa mở" : db.user.Gamer.Level < 11 ? "Môn phái cần đạt cấp độ 11 để tham gia xông phá Hắc Mộc Nhai" : "";
         let CFG_DS = null;
         const cfgDS = () => CFG_DS || (CFG_DS = (() => {
           try {
@@ -2926,20 +2931,35 @@
           }
           return r;
         }
+        const dsSo = () => Math.min(cfgDS().length, globalThis.PB && globalThis.PB.soAi ? globalThis.PB.soAi - 9 : Infinity);
+        function dsKhoa(idx) {
+          if (!daRa("camDia") || idx < 0 || idx >= dsSo()) return "Cấm địa này chưa mở";
+          return (db.user.GiangHo || []).some((x) => x.GiangHoIdx === idx + 9 && x.HoanThanh > 0) ? "" : `Đi hành tẩu vượt qua giang hồ ${idx + 10} mới có thể tham gia cấm địa.`;
+        }
+        const dsCon = (cd, r) => [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((i) => cd["PhanThuong" + (i + 1)] && !(r.LuotMoThuong & 1 << i));
+        const dsDaMo = (cd, r) => [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((i) => cd["PhanThuong" + (i + 1)]).length - dsCon(cd, r).length;
+        const dsGiaMo = (n) => n < 3 ? 0 : cfgOT()["GiaMoThuongDanhSonLan" + Math.min(6, n - 2)] || 60;
+        const HDN = { "HDHNGH;": "hanhTau", "HDHNHMN;": "hacMocNhai", "HDHNCD;": "camDia", "HDHNDV;": "duocVien", "HDHNTTD;": "thanThu", "HDHNQMD;": "quangMinhDinh", "HDHNDT;": "doanThien", "HDHNBC;": "batCoc", "HDHNTD;": "thachDau", "HDHNBD;": "boiDuong", "HDHNVC;": "thamNgo", "HDHNTB;": "trangBi" };
+        const hdnMo = (k) => !!HDN[k] && daRa(HDN[k]);
+        const HDN_LENH = { RequestDanhGiangHo: "HDHNGH;", RequestDanhNhanhGiangHo: "HDHNGH;", RequestDanhHuyetChien: "HDHNHMN;", RequestDanhDanhSon: "HDHNCD;", RequestVuotAiDanhSon: "HDHNCD;", RequestBatCoc: "HDHNBC;", RequestThachDau: "HDHNTD;", RequestStartBoiDuong: "HDHNBD;", RequestThamNgoVoCong: "HDHNVC;", RequestCuongHoaTrangBi: "HDHNTB;" };
         function danhSon(ws, d, lamLai) {
           d = d || {};
           log("== DanhSon", lamLai ? "vuot ai" : "danh", JSON.stringify(d));
           const M = lamLai ? "NotifyVuotAiDanhSon" : "NotifyDanhDanhSon", idx = d.DanhSonIdx | 0, cd = cfgDS()[idx], g = db.user.Gamer;
-          if (!cd) return tbErr(ws, M, "Khong co cam dia");
+          {
+            const loi = cd ? dsKhoa(idx) || (doiTrong() ? LOI_DOI : "") : "Cấm địa này chưa mở";
+            if (loi) return tbErr(ws, M, loi);
+          }
           const r = dsRec(idx);
           if (lamLai) {
+            if (r.VuotAi < 3) return tbErr(ws, M, "Chưa phá xong cấm địa này, cứ đánh tiếp, không cần trả vàng");
             const gia = cfgOT().GiaResetDanhSon || 20;
-            if (g.Vang < gia) return tbErr(ws, M, "Khong du vang");
+            if (g.Vang < gia) return tbErr(ws, M, "Không đủ vàng");
             g.Vang -= gia;
             r.VuotAi = 0;
             r.LuotMoThuong = 0;
           }
-          if (r.VuotAi >= 3) return tbErr(ws, M, "Da qua cam dia nay, hay Vuot Ai de danh lai");
+          if (r.VuotAi >= 3) return tbErr(ws, M, "Hôm nay đã phá xong cấm địa này");
           const { simulate } = require_battle();
           const res = { ErrorCode: 0, ErrorMessage: null, DanhSonIdx: idx, Battle1: null, Battle2: null, Battle3: null, PhanThuong: null };
           for (let t = r.VuotAi + 1; t <= 3; t++) {
@@ -2948,6 +2968,7 @@
             log("== DanhSon", cd.TenHienThi, "tang", t, "thang:", rr.win === 1, rr.duration, "s");
             if (rr.win !== 1) break;
             r.VuotAi = t;
+            if (t === 3) r.Qua = 1;
           }
           r.LuotChoi += 1;
           db.save();
@@ -2957,14 +2978,17 @@
           d = d || {};
           log("== MoThuongDanhSon", het ? "het" : "1", JSON.stringify(d));
           const M = het ? "NotifyMoHetDanhSon" : "NotifyMoThuongDanhSon", idx = d.DanhSonIdx | 0, cd = cfgDS()[idx], g = db.user.Gamer, O = cfgOT();
-          if (!cd) return tbErr(ws, M, "Khong co cam dia");
+          {
+            const loi = cd ? dsKhoa(idx) : "Cấm địa này chưa mở";
+            if (loi) return tbErr(ws, M, loi);
+          }
           const r = dsRec(idx);
-          if (r.VuotAi < 3) return tbErr(ws, M, "Chua qua du 3 tang");
+          if (r.VuotAi < 3) return tbErr(ws, M, "Thắng đủ ba tầng để mở thưởng");
           const con = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((i) => cd["PhanThuong" + (i + 1)] && !(r.LuotMoThuong & 1 << i));
-          if (!con.length) return tbErr(ws, M, "Da mo het thuong");
+          if (!con.length) return tbErr(ws, M, "Đã mở hết thưởng");
           const daMo = 9 - con.length - [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((i) => !cd["PhanThuong" + (i + 1)]).length;
           const gia = het ? O.GiaMoTatCaDanhSon || 250 : daMo < 3 ? 0 : O["GiaMoThuongDanhSonLan" + Math.min(6, daMo - 2)] || 60;
-          if (g.Vang < gia) return tbErr(ws, M, "Khong du vang");
+          if (g.Vang < gia) return tbErr(ws, M, "Không đủ vàng");
           g.Vang -= gia;
           const chon = het ? con : [con[Math.floor(Math.random() * con.length)]];
           const pt = [];
@@ -3002,6 +3026,19 @@
         const TL_MAX = 100, TL_HOI = 30 * 6e4, DN_CHO = [40, 40, 40, 40, 40, 40, 20, 20, 20, 10, 10, 10, 5, 0];
         globalThis.__nhip = () => {
           const u = db.user, t = u.GiaTriThoiGian, now = Date.now(), nay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+          if (u.NGsv !== nay) {
+            u.NGsv = nay;
+            u.Gamer.GhiChuTrongNgay = "";
+            u.Gamer.NapHangNgay = 0;
+            u.Gamer.HuaNguyenCount = 0;
+          }
+          if (u.DSngay !== nay) {
+            u.DSngay = nay;
+            for (const r of u.DanhSon || []) {
+              r.VuotAi = 0;
+              r.LuotMoThuong = 0;
+            }
+          }
           if (u.Gamer.NgayLuotGH !== nay) {
             u.Gamer.NgayLuotGH = nay;
             for (const L of [u.GiangHo, u.GiangHoTinhAnh]) for (const r of L || []) for (const x of r.NhiemVu || []) x.T = 0;
@@ -3119,6 +3156,7 @@
           }
         })());
         const HC_LOAI = { 1: ["Kho", "Kho", 0.6], 2: ["Bt", "Thuong", 0.5], 3: ["De", "De", 0.4] };
+        const HC_BAC = 500, HC_VANG = 10;
         const HC_HOI_SINH_MAX = 12;
         function hcRec() {
           const u = db.user;
@@ -3153,7 +3191,11 @@
         function hcBocDoiThu(hc) {
           const c = cfgHC(), T = c.NPCTeams, d = hc.doc;
           hc.sv.team = {};
-          const thuong = T.map((t, i) => i).filter((i) => !T[i].TinhAnh), tinhAnh = T.map((t, i) => i).filter((i) => T[i].TinhAnh);
+          const loc = (ta) => {
+            const L = T.map((t, i) => i).filter((i) => !!T[i].TinhAnh === ta && T[i].DoiHinh.length), du = L.filter((i) => T[i].DoiHinh.length >= 6);
+            return du.length ? du : L;
+          };
+          const thuong = loc(false), tinhAnh = loc(true);
           for (const cls of [1, 2, 3]) {
             const [k] = HC_LOAI[cls];
             const ta = d.Level + 1 >= (c.AiBatDauTinhAnh || 50) && tinhAnh.length && Math.random() * 100 < (c["XacSuatTinhAnh" + k] || 0);
@@ -3163,14 +3205,22 @@
           }
         }
         const hcGiaHoiSinh = (hc) => 20 * ((hc.sv.hoiSinh || 0) + 1);
+        const hcNgay = () => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+        function hcNhan(hc) {
+          const pt = (hc.doc.NhanThuong ? [] : hc.sv.cho || []).map(([c, n]) => phatThuong(c, n)).filter(Boolean);
+          hc.doc.NhanThuong = true;
+          hc.sv.cho = [];
+          return pt;
+        }
         function hcKetThuc(hc) {
-          const d = hc.doc;
+          const d = hc.doc, pt = hcNhan(hc);
           if (d.Level >= 0) {
             d.LastLevel = d.Level;
             d.LastSaoDatDuoc = d.SaoDatDuoc;
           }
           Object.assign(d, { Level: -1, SaoDatDuoc: 0, SaoDangCo: 0, TangMenh: 0, TangNgoai: 0, TangThanPhap: 0, TangKhi: 0, TangThuocTinh: true, NhanThuong: true, IsAlive: true });
           hc.sv = {};
+          return pt;
         }
         function hcThuongXem(hc) {
           const L = hc.sv.cho || [];
@@ -3186,11 +3236,14 @@
             UpdateUserInfo: upAll(),
             TienHoiSinh: "VANG",
             GiaTienHoiSinh: hcGiaHoiSinh(hc),
+            ConLuot: hc.ngay !== hcNgay(),
+            HoiSinhConLai: Math.max(0, HC_HOI_SINH_MAX - (hc.sv.hoiSinh || 0)),
+            ThuongTuNhan: [],
             ...extra
           };
         }
         const HC_CS = ["Menh", "Ngoai", "ThanPhap", "Khi"];
-        const SV_KEYS = ["LMsv", "BBsv", "HC", "LKsv", "QMD", "BCsv", "DNsv", "TVsv", "NGsv", "BCHsv", "TTDsv"];
+        const SV_KEYS = ["DSngay", "LMsv", "BBsv", "HC", "LKsv", "QMD", "BCsv", "DNsv", "TVsv", "NGsv", "BCHsv", "TTDsv"];
         const uiSach = () => {
           const o = { ...db.user };
           for (const k of SV_KEYS) delete o[k];
@@ -3201,7 +3254,7 @@
         const lkGiaMua = (c) => c < 2 ? 10 : c < 6 ? 20 : c <= 14 ? 30 : 50;
         const lkTile = (r) => 1 - Math.log10(Math.min(LK_MAX, Math.max(1, r))) / 4;
         const lkDiem10p = (r) => Math.max(1, Math.round(5 + 45 * lkTile(r)));
-        const LK_MOC = [[1, 1e3, 50], [2, 500, 100], [4, 200, 150], [8, 100, 200], [16, 50, 300], [32, 10, 500], [64, 1, 1e3]];
+        const LK_MOC = [[1, 1e3, 100], [2, 500, 200], [4, 200, 300], [8, 100, 400], [16, 50, 500], [32, 10, 600], [64, 1, 800]];
         const LK_HO = ["Lý", "Trần", "Vương", "Triệu", "Tiêu", "Mộ Dung", "Âu Dương", "Đoàn", "Hoàng", "Lâm", "Tạ", "Công Tôn", "Đông Phương", "Nhạc", "Lệnh Hồ", "Tư Mã"];
         const LK_TEN = ["Phong", "Vân", "Kiếm", "Long", "Hàn", "Tuyết", "Thiên", "Nguyệt", "Hạo", "Minh", "Lăng", "Dao", "Tịch", "Sương", "Bạch", "Vũ", "Khiết", "Hùng"];
         function lkRng(seed) {
@@ -3334,6 +3387,13 @@
             L.LuotLuanKiem = 0;
             u.Gamer.GhiChuTrongNgay = (u.Gamer.GhiChuTrongNgay || "").replace(/MuaLuanKiemKNB\d+;/g, "");
           }
+          if (lkKhoa()) return L;
+          if (!u.LKsv.mo) {
+            u.LKsv.mo = 1;
+            L.DiemTichLuy = 0;
+            L.LastTimeGetDiem = gioLocal(Date.now());
+            u.LKsv.kc = Date.now();
+          }
           const now = Date.now(), last = Date.parse((L.LastTimeGetDiem || "2000-01-01T00:00:00") + "Z") || 0, buoc = 6e5;
           let n = Math.floor((now - last) / buoc);
           if (n > 0) {
@@ -3388,16 +3448,16 @@
         }
         function lkDoiThuong(L) {
           const m = L.RewardTopMask;
-          return LK_MOC.map(([bit, h, v], i) => ({
-            AvatarCodeName: "VP_LUAN_KIEM_LENH",
-            RewardDesc: v + " KNB + " + (i + 1) + " lệnh",
+          return LK_MOC.map(([bit, h, v]) => ({
+            AvatarCodeName: "VP_BOI_DUONG_DAN",
+            RewardDesc: v + " Bồi Dưỡng Đan",
             MoTaDesc: "Đạt hạng " + h,
             IsLinhThuong: true,
             CodeDoiThuong: bit,
             IsActive: (m & bit) !== 0 && (m & bit << 16) === 0
           })).concat([
             { AvatarCodeName: "VP_LUAN_KIEM_LENH", RewardDesc: "2 lệnh + 20000 bạc", MoTaDesc: "Đổi 1000 điểm", IsLinhThuong: false, CodeDoiThuong: 0, IsActive: L.DiemTichLuy >= 1e3 },
-            { AvatarCodeName: "VP_LUAN_KIEM_LENH", RewardDesc: "200 KNB + 3 lệnh", MoTaDesc: "Đổi 10000 điểm", IsLinhThuong: false, CodeDoiThuong: 1, IsActive: L.DiemTichLuy >= 1e4 }
+            { AvatarCodeName: "VP_LUAN_KIEM_LENH", RewardDesc: "200 vàng + 3 lệnh", MoTaDesc: "Đổi 10000 điểm", IsLinhThuong: false, CodeDoiThuong: 1, IsActive: L.DiemTichLuy >= 1e4 }
           ]);
         }
         const TT_DN = [10, 20, 30, 40, 50, 60, 80, 100, 120, 140, 160, 190, 220, 250, 280, 350, 400, 500, 600, 700, 800];
@@ -3453,6 +3513,8 @@
           u.Gamer.KhiThe = khi;
           return dh;
         }
+        const lkDaMua = () => +(((db.user.Gamer.GhiChuTrongNgay || "").match(/MuaLuanKiemKNB(\d+);/) || [])[1] || 0);
+        const LK_CON = "Mới dùng dưới 3 lượt, đánh thêm rồi hãy thêm lượt";
         function lkResp() {
           const L = lkRec(), ds = lkDoiThu(L);
           const top = [.../* @__PURE__ */ new Set([...ds, L.Hang])].sort((a, b) => a - b).map((r) => lkDong(r, L));
@@ -3462,6 +3524,9 @@
             ErrorMessage: null,
             TichDiemDescription: `Mỗi 10 phút nhận ${lkDiem10p(L.Hang)} điểm thưởng`,
             SoLuotKhieuChien: lkLuotVip(db.user.Gamer.Vip),
+            LuotConLai: Math.max(0, lkLuotVip(db.user.Gamer.Vip) - L.LuotLuanKiem),
+            GiaMuaLuot: lkGiaMua(lkDaMua()),
+            MuaDuoc: L.LuotLuanKiem >= 3,
             UserInfoResponse: { ErrorCode: 0, LuanKiem: L, DanhHieu: ttCapNhat() },
             TopLuanKiem: top,
             Top10: top10,
@@ -4605,6 +4670,8 @@
               if (!CFG_NV) cfgNV("");
               const cf = hero && CFG_NV[hero.Name];
               if (!cf || cf.Hang < 3 || !cf.HuaNguyen) return tbErr(ws, M, "Nhân vật được chọn phải từ hạng Giáp trở lên");
+              if (!(db.user.DanhSon || []).some((x) => x.DanhSonIdx === 0 && (x.Qua || x.VuotAi >= 3))) return tbErr(ws, M, "Phá xong cấm địa đầu tiên mới hứa nguyện được");
+              if (globalThis.PB && globalThis.PB.moNV && !globalThis.PB.moNV(cf.HuaNguyen)) return tbErr(ws, M, "Đệ tử hữu duyên với người này chưa ra mắt");
               const dem = g.HuaNguyenCount | 0;
               if (dem >= hnMax(g.Vip | 0)) return tbErr(ws, M, "Đã hết số lần hứa nguyện trong ngày");
               if (dem > 0 && !truVP("VatPhamTieuThuList", "VP_HUA_NGUYEN", 1)) return tbErr(ws, M, "Không có Hứa Nguyện Bảo Điệp");
@@ -6222,6 +6289,8 @@
           },
           // ---- Luan Kiem
           RequestGetLuanKiemInfo(ws) {
+            const loi = lkKhoa();
+            if (loi) return tbErr(ws, "NotifyGetLuanKiemInfo", loi);
             const r = lkResp();
             db.save();
             send(ws, "NotifyGetLuanKiemInfo", r);
@@ -6233,8 +6302,14 @@
           },
           RequestDauLuanKiem(ws, d) {
             const M = "NotifyDauLuanKiem", L = lkRec(), r = (d && d.BotID) | 0;
-            if (!(db.user.LKsv.ds || []).includes(r)) return tbErr(ws, M, "Doi thu da thay doi, hay lam moi");
-            if (L.LuotLuanKiem >= lkLuotVip(db.user.Gamer.Vip)) return tbErr(ws, M, "Het luot luan kiem");
+            {
+              const loi = lkKhoa() || (doiTrong() ? LOI_DOI : "");
+              if (loi) return tbErr(ws, M, loi);
+            }
+            if (!(db.user.LKsv.ds || []).includes(r)) return tbErr(ws, M, "Danh sách đã đổi, hãy chọn lại");
+            if (L.LuotLuanKiem >= lkLuotVip(db.user.Gamer.Vip)) return tbErr(ws, M, "Hôm nay đã hết lượt luận kiếm");
+            if (db.user.GiaTriThoiGian.TheLuc <= 0) return tbErr(ws, M, "Đã hết thể lực");
+            db.user.GiaTriThoiGian.TheLuc -= 1;
             const b = lkBot(r), kq = lkDanh(b, b.mul);
             const win = kq.win === 1, cu = L.Hang;
             L.LuotLuanKiem += 1;
@@ -6248,11 +6323,12 @@
             log("== LuanKiem hang", cu, "vs", r, "x" + b.mul.toFixed(2), "thang:", win, "-> hang", L.Hang);
             const info = lkResp();
             db.save();
-            send(ws, M, { ErrorCode: 0, ErrorMessage: null, LuanKiemInfo: info, BattleReplayData: kq.replay, EnemyID: b.gid, ExpMP: 0, ExpDeTu: 0, BacReward: bac, PhanThuong: null });
+            send(ws, M, { ErrorCode: 0, ErrorMessage: null, LuanKiemInfo: info, BattleReplayData: kq.replay, EnemyID: b.gid, HangTruoc: cu, ExpMP: 0, ExpDeTu: 0, BacReward: bac, PhanThuong: null });
           },
           RequestDoiThuongLuanKiem(ws, d) {
             const M = "NotifyDoiThuongLuanKiem", L = lkRec(), loai = (d && d.DoiThuong) | 0, can = loai === 1 ? 1e4 : 1e3;
-            if (L.DiemTichLuy < can) return tbErr(ws, M, "Khong du diem");
+            if (lkKhoa()) return tbErr(ws, M, lkKhoa());
+            if (L.DiemTichLuy < can) return tbErr(ws, M, `Cần tích đủ ${can} điểm để đổi thưởng.`);
             L.DiemTichLuy -= can;
             const pt = (loai === 1 ? [["VANG", 200], ["VP_LUAN_KIEM_LENH", 3]] : [["VP_LUAN_KIEM_LENH", 2], ["BAC", 2e4]]).map(([c, n]) => phatThuong(c, n)).filter(Boolean);
             db.save();
@@ -6260,9 +6336,9 @@
           },
           RequestNhanThuongLuanKiem(ws, d) {
             const M = "NotifyNhanThuongLuanKiem", L = lkRec(), bit = (d && d.Reward) | 0, moc = LK_MOC.find((x) => x[0] === bit);
-            if (!moc || !(L.RewardTopMask & bit) || L.RewardTopMask & bit << 16) return tbErr(ws, M, "Chua the nhan");
+            if (!moc || !(L.RewardTopMask & bit) || L.RewardTopMask & bit << 16) return tbErr(ws, M, "Chưa nhận được phần thưởng này");
             L.RewardTopMask |= bit << 16;
-            const pt = [phatThuong("VANG", moc[2]), phatThuong("VP_LUAN_KIEM_LENH", LK_MOC.indexOf(moc) + 1)];
+            const pt = [phatThuong("VP_BOI_DUONG_DAN", moc[2])];
             db.save();
             send(ws, M, { ErrorCode: 0, ErrorMessage: null, List: lkDoiThuong(L), PhanThuong: lkPT(pt) });
           },
@@ -6374,7 +6450,9 @@
             const pt = [];
             if (ten === "VP_LUAN_KIEM_LENH") {
               const L = lkRec();
-              L.LuotLuanKiem = Math.max(0, L.LuotLuanKiem - 3 * n);
+              if (lkKhoa()) return tbErr(ws, M, lkKhoa());
+              if (L.LuotLuanKiem < 3 * n) return tbErr(ws, M, LK_CON);
+              L.LuotLuanKiem -= 3 * n;
             } else if (ten === "VP_LINH_DAN_1" || ten === "VP_HOA_THAN_DAN") {
               const h = db.user.HeroList.find((v) => v.HID === +d.parameter);
               if (!h) return tbErr(ws, M, "Chưởng môn hãy chọn đệ tử.");
@@ -6423,14 +6501,22 @@
           },
           // ---- Hoat dong hang ngay + S.Kien (the luc, tham bai, thang cap, dang nhap) ----
           RequestUpdateDailyActivities(ws, d) {
-            const g = db.user.Gamer, k = hdKey(d);
-            if ((cfgOT().HoatDongDailyConfig || { ListHoatDong: [] }).ListHoatDong.some((h) => h.KeyLog === k) && !g.GhiChuTrongNgay.includes(k)) g.GhiChuTrongNgay += k;
-            db.save();
             send(ws, "NotifyUpdateDailyActivities", ptResp([]));
+          },
+          RequestDailyActivitiesInfo(ws) {
+            const g = db.user.Gamer, c = cfgOT().HoatDongDailyConfig || { ListHoatDong: [], ListPhanThuong: [] };
+            send(ws, "NotifyDailyActivitiesInfo", {
+              ErrorCode: 0,
+              ErrorMessage: null,
+              ListPhanThuong: c.ListPhanThuong,
+              ListHoatDong: c.ListHoatDong.filter((h) => hdnMo(h.KeyLog)).map((h) => ({ ...h, Ma: HDN[h.KeyLog], DuCap: g.Level >= h.LevelReq, DaLam: g.GhiChuTrongNgay.includes(h.KeyLog), DaNhan: g.GhiChuTrongNgay.includes(h.KeyLog + "(x)") }))
+            });
           },
           RequestThuongDailyActivities(ws, d) {
             const M = "NotifyThuongDailyActivities", g = db.user.Gamer, k = hdKey(d), cf = cfgOT().HoatDongDailyConfig || { ListHoatDong: [], ListPhanThuong: [] };
-            if (!k || !cf.ListHoatDong.some((h) => h.KeyLog === k)) return tbErr(ws, M, "Không có hoạt động này");
+            const hd = cf.ListHoatDong.find((h) => h.KeyLog === k);
+            if (!hd || !hdnMo(k)) return tbErr(ws, M, "Hoạt động này chưa mở");
+            if (g.Level < hd.LevelReq) return tbErr(ws, M, "Môn phái cần cấp " + hd.LevelReq);
             if (!g.GhiChuTrongNgay.includes(k)) return tbErr(ws, M, "Chưa thực hiện");
             if (g.GhiChuTrongNgay.includes(k + "(x)")) return tbErr(ws, M, "Đã nhận thưởng");
             g.GhiChuTrongNgay = g.GhiChuTrongNgay.replace(k, k + "(x)");
@@ -6508,6 +6594,7 @@
           },
           RequestKyNgoThamBai(ws) {
             const M = "NotifyKyNgoThamBai", g = db.user.Gamer, t = db.user.GiaTriThoiGian;
+            if (g.Level < 7) return tbErr(ws, M, "Môn phái cần cấp 7 để tham bái kiếm thần");
             if (g.GhiChuTrongNgay.includes("KyNgoThamBai;")) return tbErr(ws, M, "Hôm nay đã tham bái");
             g.GhiChuTrongNgay += "KyNgoThamBai;";
             t.ThamBaiCount = (t.ThamBaiCount || 0) + 1;
@@ -6628,10 +6715,12 @@
               return send(ws, M, { ErrorCode: 0, ErrorMessage: null, PhanThuong: { ErrorCode: 0, ErrorMessage: null, PhanThuongList: [], UpdateUserInfo: { ...upAll(), GiaTriThoiGian: db.user.GiaTriThoiGian } }, VatPhamName: ten });
             }
             if (ten !== "VP_LUAN_KIEM_LENH") return tbErr(ws, M, "Vat pham nay chua mua duoc");
-            const L = lkRec(), c = +((g.GhiChuTrongNgay.match(/MuaLuanKiemKNB(\d+);/) || [])[1] || 0), gia = lkGiaMua(c);
-            if (g.Vang < gia) return tbErr(ws, M, "Khong du KNB");
+            const L = lkRec(), c = lkDaMua(), gia = lkGiaMua(c);
+            if (lkKhoa()) return tbErr(ws, M, lkKhoa());
+            if (L.LuotLuanKiem < 3) return tbErr(ws, M, LK_CON);
+            if (g.Vang < gia) return tbErr(ws, M, "Không đủ vàng");
             g.Vang -= gia;
-            L.LuotLuanKiem = Math.max(0, L.LuotLuanKiem - 3);
+            L.LuotLuanKiem -= 3;
             g.GhiChuTrongNgay = g.GhiChuTrongNgay.replace(/MuaLuanKiemKNB\d+;/g, "") + "MuaLuanKiemKNB" + String(c + 1).padStart(2, "0") + ";";
             db.save();
             send(ws, M, { ErrorCode: 0, ErrorMessage: null, PhanThuong: lkPT([]), VatPhamName: ten });
@@ -6639,8 +6728,7 @@
           RequestXemThongTinMonPhai(ws, d) {
             const gid = (d && d.TargetGID) | 0, M = "NotifyXemThongTinMonPhai";
             if (gid < 1e6) return send(ws, M, { ErrorCode: 0, ErrorMessage: null, ...uiSach() });
-            const b = gid >= BC_ID0 ? bcBot(gid) : lkBot(gid - 1e6), heroes = b.nv.map((c, i) => chiSo(newHero(i + 1, c)));
-            for (const h of heroes) h.Level = b.level;
+            const b = gid >= BC_ID0 ? bcBot(gid) : lkBot(gid - 1e6), heroes = b.nv.map((c, i) => chiSo({ ...newHero(i + 1, c), Level: b.level }));
             send(ws, M, {
               ...uiSach(),
               ErrorCode: 0,
@@ -6652,23 +6740,42 @@
           },
           // ---- Huyet Chien (Hac Moc Nhai)
           RequestHuyetChienInfo(ws) {
+            const loi = hcKhoa();
+            if (loi) return tbErr(ws, "NotifyHuyetChienInfo", loi);
             const hc = hcRec();
             db.save();
             send(ws, "NotifyHuyetChienInfo", hcResp(hc));
           },
           RequestStartHuyetChien(ws) {
-            const hc = hcRec();
-            hcKetThuc(hc);
+            const M = "NotifyStartHuyetChien", hc = hcRec(), loi = hcKhoa() || (doiTrong() ? LOI_DOI : "");
+            if (loi) return tbErr(ws, M, loi);
+            if (hc.ngay === hcNgay()) return tbErr(ws, M, "Hôm nay đã hết lượt leo Hắc Mộc Nhai, mai quay lại");
+            const pt = hcKetThuc(hc);
+            hc.ngay = hcNgay();
             Object.assign(hc.doc, { Level: 0, Luot: (hc.doc.Luot || 0) + 1 });
             hcBocDoiThu(hc);
             db.save();
             log("== HuyetChien bat dau");
-            send(ws, "NotifyStartHuyetChien", hcResp(hc));
+            send(ws, M, hcResp(hc, { ThuongTuNhan: pt }));
+          },
+          RequestKetThucHuyetChien(ws) {
+            const M = "NotifyKetThucHuyetChien", hc = hcRec(), loi = hcKhoa();
+            if (loi) return tbErr(ws, M, loi);
+            if (hc.doc.Level < 0) return send(ws, M, hcResp(hc));
+            hc.ngay = hcNgay();
+            const pt = hcKetThuc(hc);
+            db.save();
+            send(ws, M, hcResp(hc, { ThuongTuNhan: pt }));
           },
           RequestDanhHuyetChien(ws, d) {
             var _a, _b;
             const M = "NotifyDanhHuyetChien", hc = hcRec(), doc = hc.doc, cls = (d && d.OpponentClass) | 0;
-            if (doc.Level < 0 || !doc.IsAlive || !doc.TangThuocTinh || !HC_LOAI[cls]) return tbErr(ws, M, "Khong the danh luc nay");
+            {
+              const loi = hcKhoa() || (doiTrong() ? LOI_DOI : "");
+              if (loi) return tbErr(ws, M, loi);
+            }
+            if (doc.Level < 0 || !doc.IsAlive || !doc.TangThuocTinh || !HC_LOAI[cls]) return tbErr(ws, M, "Chưa đánh được lúc này");
+            hc.ngay = hcNgay();
             const c = cfgHC(), [k, kh, goc] = HC_LOAI[cls], team = c.NPCTeams[((_a = hc.sv.team) == null ? void 0 : _a[cls]) ?? 0];
             const { simulate } = require_battle();
             const me = doiMinh();
@@ -6692,7 +6799,7 @@
               PosX: Math.floor(i / 3),
               PosY: 1 + i % 3
             }));
-            const r = simulate(me, foes, { name1: db.user.Gamer.DisplayName, name2: "Hac Moc Nhai" });
+            const r = simulate(me, foes, { name1: db.user.Gamer.DisplayName, name2: "Hắc Mộc Nhai" });
             const win = r.win === 1;
             log("== HuyetChien ai", doc.Level + 1, "loai", k, "x" + mul.toFixed(2), "thang:", win);
             if (win) {
@@ -6705,7 +6812,9 @@
                 doc.BestSao = doc.SaoDatDuoc;
               }
               ttCapNhat();
-              hc.sv.cho = [["BAC", 5e3 * doc.Level]].concat(doc.Level % 5 === 0 ? [["VANG", 10 * (doc.Level / 5)]] : []);
+              const cho = new Map(doc.NhanThuong ? [] : hc.sv.cho || []);
+              for (const [c2, n] of [["BAC", HC_BAC * doc.Level]].concat(doc.Level % 5 === 0 ? [["VANG", HC_VANG]] : [])) cho.set(c2, (cho.get(c2) || 0) + n);
+              hc.sv.cho = [...cho];
               doc.NhanThuong = false;
               if (doc.Level % 3 === 0) {
                 const cs = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
@@ -6724,7 +6833,7 @@
               doc.SaoDangCo -= c["SaoChiSo" + i];
               doc["Tang" + HC_CS[cs]] += c["PhanTramBuff" + i];
               log("== HuyetChien buff", HC_CS[cs], "+" + c["PhanTramBuff" + i] + "%");
-            } else if (i) return tbErr(ws, M, "Khong du sao");
+            } else if (i) return tbErr(ws, M, "Chưa đủ sao");
             doc.TangThuocTinh = true;
             db.save();
             send(ws, M, hcResp(hc));
@@ -6732,13 +6841,10 @@
           RequestHoiSinhHuyetChien(ws) {
             const M = "NotifyHoiSinhHuyetChien", hc = hcRec(), doc = hc.doc;
             if (doc.IsAlive) return send(ws, M, hcResp(hc));
-            if ((hc.sv.hoiSinh || 0) >= HC_HOI_SINH_MAX) {
-              hcKetThuc(hc);
-              db.save();
-              return send(ws, M, hcResp(hc));
-            }
+            if ((hc.sv.hoiSinh || 0) >= HC_HOI_SINH_MAX) return tbErr(ws, M, "Đã hết " + HC_HOI_SINH_MAX + " lần hồi sinh của lượt leo này");
             const gia = hcGiaHoiSinh(hc);
-            if (db.user.Gamer.Vang < gia) return tbErr(ws, M, "Khong du vang");
+            if (db.user.Gamer.Vang < gia) return tbErr(ws, M, "Không đủ vàng");
+            hc.ngay = hcNgay();
             db.user.Gamer.Vang -= gia;
             hc.sv.hoiSinh = (hc.sv.hoiSinh || 0) + 1;
             doc.IsAlive = true;
@@ -6746,10 +6852,8 @@
             send(ws, M, hcResp(hc));
           },
           RequestNhanThuongHuyetChien(ws) {
-            const M = "NotifyNhanThuongHuyetChien", hc = hcRec(), doc = hc.doc;
-            const pt = (doc.NhanThuong ? [] : hc.sv.cho || []).map(([c, n]) => phatThuong(c, n)).filter(Boolean);
-            doc.NhanThuong = true;
-            hc.sv.cho = [];
+            const M = "NotifyNhanThuongHuyetChien", hc = hcRec();
+            const pt = hcNhan(hc);
             db.save();
             send(ws, M, hcResp(hc, { PhanThuong: { ErrorCode: 0, ErrorMessage: null, PhanThuongList: pt, UpdateUserInfo: upAll() } }));
           },
@@ -6767,6 +6871,13 @@
           },
           // ---- Danh Son (Cam Dia): cam dia i mo khi qua Giang Ho i+9. Moi lan danh 3 tang noi tiep, thua thi dung.
           // Qua du 3 tang thi mo 9 o thuong (LuotMoThuong = bitmask). Vuot Ai = lam lai tu tang 1 (GiaResetDanhSon vang).
+          RequestDanhSonInfo(ws) {
+            const O = cfgOT(), L = Array.from({ length: Math.max(0, dsSo()) }, (_, i) => {
+              const cd = cfgDS()[i], r = db.user.DanhSon.find((x) => x.DanhSonIdx === i) || { VuotAi: 0, LuotMoThuong: 0 }, n = dsDaMo(cd, r);
+              return { DanhSonIdx: i, Ten: cd.TenHienThi, Ai: i + 10, Mo: !dsKhoa(i), VuotAi: r.VuotAi, LuotMoThuong: r.LuotMoThuong, MienPhi: Math.max(0, 3 - n), GiaMo: dsGiaMo(n), GiaMoHet: O.GiaMoTatCaDanhSon || 250, GiaLamLai: O.GiaResetDanhSon || 20 };
+            });
+            send(ws, "NotifyDanhSonInfo", { ErrorCode: 0, ErrorMessage: null, ListCamDia: L });
+          },
           RequestDanhDanhSon(ws, d) {
             danhSon(ws, d, false);
           },
@@ -7945,6 +8056,22 @@
                 lmNV(t);
                 db.save();
               } catch {
+              }
+            }
+            return r;
+          };
+        }
+        for (const [k, key] of Object.entries(HDN_LENH)) {
+          const h = handlers[k];
+          if (h) handlers[k] = (ws, d) => {
+            sendOk = false;
+            const r = h(ws, d);
+            if (sendOk) {
+              const g = db.user.Gamer;
+              g.GhiChuTrongNgay = g.GhiChuTrongNgay || "";
+              if (!g.GhiChuTrongNgay.includes(key)) {
+                g.GhiChuTrongNgay += key;
+                db.save();
               }
             }
             return r;
