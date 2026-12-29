@@ -1,5 +1,5 @@
 // Lich ra mat: game va trang gioi thieu cung doc tep nay. Muon mo ban moi chi can doi PB.nay
-(typeof window==='undefined'?globalThis:window).PB={nay:'1.1',moSom:[],/* hoat dong mo truoc ban cua no, vd 'luanKiem' */
+(typeof window==='undefined'?globalThis:window).PB={nay:'1.1',moSom:['caoThu','lienDau','sieuCup'],/* hoat dong mo truoc ban cua no, vd 'luanKiem' */
  // so, ten, ngay theo dung cac ban cua game goc. ai = so ai hanh tau mo toi ban do. them = ghi chu cho ban khong co ngay o ban goc
  ban:[
   {so:'1.0',ten:'Mở giang hồ',ngay:'01/10/2014',ai:40,nd:'Lục đại phái, đệ tử lúc mở game và 40 ải đầu',co:['hanhTau','deTu','vocong','trangBi','duyen','tranHinh','cho','thachDau','batCoc','dietMa','qua','thu','ban','chat','boiDuong'],nv:[]},
