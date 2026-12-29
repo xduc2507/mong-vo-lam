@@ -1,5 +1,5 @@
 // Lich ra mat: game va trang gioi thieu cung doc tep nay. Muon mo ban moi chi can doi PB.nay
-(typeof window==='undefined'?globalThis:window).PB={nay:'1.1.2',moSom:[],/* hoat dong mo truoc ban cua no, vd 'luanKiem' */
+(typeof window==='undefined'?globalThis:window).PB={nay:'1.1.3',moSom:[],/* hoat dong mo truoc ban cua no, vd 'luanKiem' */
  // so, ten, ngay theo dung cac ban cua game goc. ai = so ai hanh tau mo toi ban do. them = ghi chu cho ban khong co ngay o ban goc
  ban:[
   {so:'1.0',ten:'Mở giang hồ',ngay:'01/10/2014',ai:40,nd:'Lục đại phái, đệ tử lúc mở game và 40 ải đầu',co:['hanhTau','deTu','vocong','trangBi','duyen','tranHinh','cho','thachDau','batCoc','dietMa','qua','thu','ban','chat','boiDuong'],nv:[]},
@@ -7,8 +7,9 @@
   {so:'1.1.1',ten:'Kỳ ngộ và cao thủ',ngay:'',them:'Kỳ ngộ, Tham Bái, Hứa Nguyện có ở bản gốc. Tháp, Khiêu chiến, Liên Đấu, Siêu Cúp là phần thêm',ai:40,nd:'Gặp người lạ dọc đường, thử sức với cao thủ',co:['kyNgo','thamBai','huaNguyen','thiLuyenThap','caoThu','lienDau','sieuCup'],nv:[]},
   {so:'1.1.2',ten:'Sơn Môn',ngay:'',them:'Có trong gói của bản gốc, chưa rõ ngày ra',ai:40,nd:'Dựng sáu công trình của môn phái',co:['sonMon'],nv:[]},
   {so:'1.1.3',ten:'Bảo Khố và Lãnh Địa',ngay:'',them:'Bản gốc ra sau, bản web mở sớm. Lãnh Địa rút gọn cho một người chơi',ai:40,nd:'Thu của trong bảo khố, mở mang lãnh địa',co:['baoKho','lanhDia'],nv:[]},
-  {so:'1.1.4',ten:'Cửa Hàng Thần Bí',ngay:'',them:'Bản gốc ra sau, bản web mở sớm',ai:40,nd:'Đổi điểm lấy đồ, rút quẻ mỗi ngày',co:['cuaHangThanBi','tienNhan'],nv:[]},
-  {so:'1.2',ten:'Bang hội',ngay:'18/11/2014',ai:40,nd:'Lập bang, đánh Đoạn Thiên',co:['bangHoi','doanThien','thamNgo','vatPham','leBao','toaKy','nguyenKhi'],nv:['NV_VUONG_TRUNG_DUONG','NV_LAM_TRIEU_ANH','NV_TRUONG_VO_KY','NV_TIEU_LONG_NU']},
+  {so:'1.1.4',ten:'Lập bang',ngay:'',them:'Kéo từ bản 1.2 của game gốc lên sớm',ai:40,nd:'Lập bang, cống hiến, làm nhiệm vụ bang',co:['bangHoi'],nv:[]},
+  {so:'1.1.5',ten:'Cửa Hàng Thần Bí',ngay:'',them:'Bản gốc ra sau, bản web mở sớm',ai:40,nd:'Đổi điểm lấy đồ, rút quẻ mỗi ngày',co:['cuaHangThanBi','tienNhan'],nv:[]},
+  {so:'1.2',ten:'Bang hội',ngay:'18/11/2014',ai:40,nd:'Đánh Đoạn Thiên, nâng võ công, cưỡi tọa kỵ',co:['doanThien','thamNgo','vatPham','leBao','toaKy','nguyenKhi'],nv:['NV_VUONG_TRUNG_DUONG','NV_LAM_TRIEU_ANH','NV_TRUONG_VO_KY','NV_TIEU_LONG_NU']},
   {so:'2.0',ten:'Quần Hùng Tranh Bá',ngay:'10/04/2015',ai:50,nd:'Công phá Quang Minh Đỉnh, thêm 10 ải',co:['quangMinhDinh'],nv:['NV_DONG_PHUONG_BAT_BAI','NV_DOC_CO_CAU_BAI','NV_TAY_MON_XUY_TUYET']},
   {so:'3.0',ten:'Hoàng Kim Giáp',ngay:'17/06/2015',ai:50,nd:'Trang bị hoàng kim',co:['hoangKim','khamNgoc'],nv:['NV_TRUONG_TAM_PHONG','NV_QUACH_TUONG','NV_DIEP_CO_THANH','NV_VO_NHAI_TU','NV_LY_TAM_HOAN','NV_PHONG_THANH_DUONG']},
   {so:'4.0',ten:'Mãnh Long Quá Giang',ngay:'18/08/2015',ai:70,nd:'Thần thú, chuyển sinh, thêm 20 ải',co:['thanThu','chuyenSinh'],nv:['NV_TAO_DIA_TANG','NV_BACH_PHAT_MA_NU','NV_HOANG_SAM_NU_TU']},

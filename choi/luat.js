@@ -8572,12 +8572,33 @@
           const s = smRec(), ng = Math.max(0, now() - (s.lap || now())) / 864e5;
           return { Top: Array.from({ length: 9 }, (_, k) => ({ ...smBot(k + 1), Diem: smDiemMay(ng * SM_TOC[k]) })).concat({ ID: 0, Ten: G().DisplayName, Toi: true, May: false, Cap: G().Level, Nv: (c.doiMinh()[0] || {}).Name || "", Diem: s.diem }).sort((a, b) => b.Diem - a.Diem) };
         });
-        const BK_GIO = 5, BK_LUOT = 10, BK_BAC = { 1: 2e4, 2: 12e3, 3: 6e3, 4: 3e3 }, BK_TEN = { 1: "Ngọc", 2: "Kim", 3: "Ngân", 4: "Đồng" };
+        const giuCap = (kho) => Math.max(1, Math.min(200, G().Level + Math.round((kho - 4.5) * 1.5)));
+        const giuNv = (hat) => c.lkBot(5e3 + (hat * 37 + Math.floor(now() / 864e5) * 11) % 4900).nv;
+        const giuTT = (n, kho, hat) => ({ Ten: smTen[n - 1], May: true, Cap: giuCap(kho), DoKho: kho, Nv: giuNv(hat)[0] });
+        function giuDanh(n, kho, hat) {
+          const lv = giuCap(kho), m = 1.2 + 0.5 * (kho - 1), doi = giuNv(hat).map((q, k) => {
+            const v = c.cfgNV(q), x = { ...v, HID: 101 + k, Name: q, Costume: q, Level: lv, SkillGoc: v.VoCongMacDinhStr, SkillGocLevel: Math.min(10, 1 + Math.floor(lv / 8)), PosX: Math.floor(k / 3), PosY: 1 + k % 3 };
+            for (const f of ["Menh", "Ngoai", "ThanPhap", "Noi"]) x[f] = (v[f] + (v[f + "TT"] || 0) * (lv - 1)) * m;
+            return x;
+          });
+          return require_battle().simulate(c.doiMinh(), doi, { name1: G().DisplayName, name2: smTen[n - 1], khiThe1: G().KhiThe });
+        }
+        const BK_GIO = 5, BK_LUOT = 10, BK_BAC = { 1: 4e4, 2: 24e3, 3: 12e3, 4: 6e3 }, BK_TEN = { 1: "Ngọc", 2: "Kim", 3: "Ngân", 4: "Đồng" };
+        const BK_CHU = { 1: 8, 2: 8, 3: 5, 4: 5 }, BK_KHO = { 1: 6, 2: 4, 3: 2, 4: 1 }, bkKho = (ID) => {
+          const t = Math.floor(ID / 100);
+          return BK_KHO[t] + Math.min(2, Math.floor((ID % 100 - 1) * 3 / BK_CHU[t]));
+        };
+        const bkChu = (ID) => {
+          const t = Math.floor(ID / 100), i = ID % 100;
+          let q = i;
+          for (let k = 1; k < t; k++) q += BK_CHU[k];
+          return i > BK_CHU[t] ? 0 : q;
+        };
         function bkRec() {
           const u = db.user, n = ngay();
           if (!u.BKsv2 || u.BKsv2.ngay !== n) {
             const giu = u.BKsv2 && u.BKsv2.giu, o = {};
-            for (let t = 1; t <= 4; t++) for (let i = 1; i <= 8; i++) o[t * 100 + i] = i > 5 ? 0 : (t - 1) * 2200 + i * 400;
+            for (let t = 1; t <= 4; t++) for (let i = 1; i <= 8; i++) o[t * 100 + i] = bkChu(t * 100 + i);
             if (giu) o[giu.ID] = 0;
             u.BKsv2 = { ngay: n, o, luot: 0, giu: giu || null };
           }
@@ -8589,8 +8610,8 @@
           GiuGio: BK_GIO,
           Giu: k.giu && { ID: k.giu.ID, Loai: Math.floor(k.giu.ID / 100), DangCo: bkBac(k.giu), ConGiay: Math.max(0, Math.ceil((k.giu.Tu + BK_GIO * 36e5 - now()) / 1e3)) },
           Ds: Object.keys(k.o).map(Number).map((ID) => {
-            const t = Math.floor(ID / 100), b = k.o[ID] && c.lkBot(k.o[ID]);
-            return { ID, Loai: t, Ten: "Bảo khố " + BK_TEN[t], BacMoiGio: BK_BAC[t], Toi: !!k.giu && k.giu.ID === ID, Chu: b ? { Ten: b.name, May: true, Cap: b.level, Nv: b.nv[0] } : null };
+            const t = Math.floor(ID / 100);
+            return { ID, Loai: t, Ten: "Bảo khố " + BK_TEN[t], BacMoiGio: BK_BAC[t], Toi: !!k.giu && k.giu.ID === ID, Chu: k.o[ID] ? giuTT(k.o[ID], bkKho(ID), ID) : null };
           })
         });
         lenh("BaoKhoInfo", () => {
@@ -8606,10 +8627,7 @@
           if (k.luot >= BK_LUOT) loi("Hôm nay đã hết lượt chiếm bảo khố");
           k.luot += 1;
           let r = null;
-          if (k.o[ID]) {
-            const b = c.lkBot(k.o[ID]);
-            r = c.lkDanh(b, b.mul);
-          }
+          if (k.o[ID]) r = giuDanh(k.o[ID], bkKho(ID), ID);
           const thang = !r || r.win === 1;
           if (thang) {
             k.o[ID] = 0;
@@ -8624,10 +8642,13 @@
           const het = now() >= g.Tu + BK_GIO * 36e5, p = bkPhut(g), n = bkBac(g);
           if (p < 1 && !het) loi("Chưa có sản lượng, lát nữa quay lại");
           g.Thu += p * 6e4;
-          if (het) k.giu = null;
+          if (het) {
+            k.giu = null;
+            k.o[g.ID] = bkChu(g.ID);
+          }
           return { PhanThuongList: phat([["BAC", n]]), DaTha: het, Info: bkTT(k) };
         });
-        const LD_LUOT = 10, LD_HOI = 18e5, LD_BAC = 2e4, LD_BOT = ["1,1", "3,0", "0,3", "2,2", "4,1", "1,4", "3,3", "5,2", "2,5", "4,4", "5,5"];
+        const LD_LUOT = 10, LD_HOI = 18e5, LD_KHO = [1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8], ldBac = (b) => 12e3 + 3e3 * (LD_KHO[b - 1] - 1), LD_BOT = ["1,1", "3,0", "0,3", "2,2", "4,1", "1,4", "3,3", "5,2", "2,5", "4,4", "5,5"];
         function ldRec() {
           const u = db.user, t = now(), s = u.LDsv2 || (u.LDsv2 = { ngay: "", bot: {}, luot: LD_LUOT, hoi: t, cho: "0,0", diem: 0 });
           if (s.ngay !== ngay()) {
@@ -8654,10 +8675,10 @@
         const ldtTT = (s) => {
           const L = [];
           for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) {
-            const p = x + "," + y, b = s.bot[p] && c.lkBot(s.bot[p] * 800);
-            L.push({ O: p, Toi: p === s.cho, DiDuoc: ke(p, s.cho), Chu: b ? { Ten: b.name, May: true, Cap: b.level, Nv: b.nv[0] } : null });
+            const p = x + "," + y, b = s.bot[p];
+            L.push({ O: p, Toi: p === s.cho, DiDuoc: ke(p, s.cho), Chu: b ? { ...giuTT(b, LD_KHO[b - 1], 500 + b), ThuongBac: ldBac(b) } : null });
           }
-          return { Luot: s.luot, LuotToiDa: LD_LUOT, HoiSauGiay: s.luot >= LD_LUOT ? 0 : Math.ceil((s.hoi + LD_HOI - now()) / 1e3), Diem: s.diem, ThuongBac: LD_BAC, BanDo: L };
+          return { Luot: s.luot, LuotToiDa: LD_LUOT, HoiSauGiay: s.luot >= LD_LUOT ? 0 : Math.ceil((s.hoi + LD_HOI - now()) / 1e3), Diem: s.diem, BanDo: L };
         };
         lenh("LanhDiaMotNguoiInfo", () => {
           can("lanhDia", "Lãnh Địa");
@@ -8675,10 +8696,7 @@
           s.luot -= 1;
           let r = null;
           const b = s.bot[p];
-          if (b) {
-            const x = c.lkBot(b * 800);
-            r = c.lkDanh(x, x.mul);
-          }
+          if (b) r = giuDanh(b, LD_KHO[b - 1], 500 + b);
           const thang = !r || r.win === 1;
           if (thang) {
             s.cho = p;
@@ -8687,7 +8705,7 @@
               s.diem += 10;
             }
           }
-          return { Battle: r && r.replay, Thang: thang, PhanThuongList: phat(thang && b ? [["BAC", LD_BAC]] : []), Info: ldtTT(s) };
+          return { Battle: r && r.replay, Thang: thang, PhanThuongList: phat(thang && b ? [["BAC", ldBac(b)]] : []), Info: ldtTT(s) };
         });
         const chHien = (x) => x.Loai !== 5 || !!c.cfgNV(x.CodeName).VoCongMacDinhStr && (!globalThis.PB || globalThis.PB.moNV(x.CodeName)), chTT = () => ({ Diem: G().DiemCHThanBi || 0, Ds: CH.filter(chHien).map((x, i) => ({ ...x, Ma: CH.indexOf(x) })) });
         lenh("CuaHangThanBiInfo", () => {
