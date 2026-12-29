@@ -2999,7 +2999,7 @@
           return db.user.Gamer.KyNgoTyThi;
         }
         const KN_TN = [["VP_HOP_VANG", 30], ["VP_TRUYEN_CONG_2", 1e3], ["VP_DOI_TEN_BANG", 400], ["VC3", 600], ["VC2", 200]];
-        const TL_MAX = 30, TL_HOI = 30 * 6e4, DN_CHO = [40, 40, 40, 40, 40, 40, 20, 20, 20, 10, 10, 10, 5, 0];
+        const TL_MAX = 100, TL_HOI = 30 * 6e4, DN_CHO = [40, 40, 40, 40, 40, 40, 20, 20, 20, 10, 10, 10, 5, 0];
         globalThis.__nhip = () => {
           const u = db.user, t = u.GiaTriThoiGian, now = Date.now(), nay = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
           if (u.Gamer.NgayLuotGH !== nay) {
