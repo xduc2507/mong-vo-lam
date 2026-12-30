@@ -8879,20 +8879,24 @@
           }
           return { Battle: r && r.replay, Thang: thang, PhanThuongList: phat(thang && b ? [["BAC", ldBac(b)]] : []), Info: ldtTT(s) };
         });
-        const chHien = (x) => x.Loai !== 5 || !!c.cfgNV(x.CodeName).VoCongMacDinhStr && (!globalThis.PB || globalThis.PB.moNV(x.CodeName)), chTT = () => ({ Diem: G().DiemCHThanBi || 0, Ds: CH.filter(chHien).map((x, i) => ({ ...x, Ma: CH.indexOf(x) })) });
+        const chHien = (x) => x.Loai !== 5 || !!c.cfgNV(x.CodeName).VoCongMacDinhStr && (!globalThis.PB || globalThis.PB.moNV(x.CodeName)), chNgay = (x) => x.Loai === 0 || x.Loai === 4, chCo = (x) => "CHTB" + CH.indexOf(x) + ";", chHet = (x) => chNgay(x) && (G().GhiChuTrongNgay || "").includes(chCo(x)), CH_BAC = 0.25, chSo = (x) => x.Loai === 0 ? x.Count * CH_BAC : x.Count;
+        const chTT = () => ({ Diem: G().DiemCHThanBi || 0, Ds: CH.filter(chHien).map((x) => ({ ...x, Count: chSo(x), Ma: CH.indexOf(x), MoiNgay: chNgay(x) ? 1 : 0, HetLuot: chHet(x) })) });
         lenh("CuaHangThanBiInfo", () => {
           can("cuaHangThanBi", "Cửa Hàng Thần Bí");
           return chTT();
         });
         lenh("MuaCuaHangThanBi", (d) => {
           can("cuaHangThanBi", "Cửa Hàng Thần Bí");
-          const x = CH[d.Ma | 0], n = d.SoLuong === void 0 ? 1 : Math.floor(+d.SoLuong);
+          const x = Number.isInteger(d.Ma) ? CH[d.Ma] : null, n = d.SoLuong === void 0 ? 1 : Math.floor(+d.SoLuong);
           if (!x || !chHien(x)) loi("Vật phẩm này không bán");
           if (!(n >= 1 && n <= 99)) loi("Số lượng không hợp lệ");
+          if (chHet(x)) loi("Hôm nay đã đổi món này, mai quay lại");
+          if (chNgay(x) && n > 1) loi("Món này mỗi ngày chỉ đổi một lần");
           const gia = x.DiemCan * n;
           if ((G().DiemCHThanBi || 0) < gia) loi("Không đủ điểm");
-          const L = phat([[x.Loai === 11 || x.Loai === 12 ? "M" + x.CodeName : x.Loai === 0 ? "BAC" : x.CodeName, x.Count * n, x.Level]]);
+          const L = phat([[x.Loai === 11 || x.Loai === 12 ? "M" + x.CodeName : x.Loai === 0 ? "BAC" : x.CodeName, chSo(x) * n, x.Level]]);
           if (!L.length) loi("Vật phẩm này chưa đổi được");
+          if (chNgay(x)) G().GhiChuTrongNgay = (G().GhiChuTrongNgay || "") + chCo(x);
           G().DiemCHThanBi -= gia;
           return { PhanThuongList: L, Info: chTT() };
         });
@@ -8921,7 +8925,7 @@
           can("tienNhan", "Tiên Nhân Chỉ Lộ");
           const q = queTT();
           if (q.DaRut) loi("Hôm nay đã rút quẻ rồi");
-          if (q.DaLam < QUE_VIEC) loi("Làm đủ " + QUE_VIEC + " việc trong bảng Việc hôm nay rồi hãy rút quẻ");
+          if (q.DaLam < QUE_VIEC) loi("Làm đủ " + QUE_VIEC + " việc được tính cho quẻ hôm nay rồi hãy rút");
           let r = Math.random() * 100, x = QUE[QUE.length - 1];
           for (const y of QUE) {
             r -= y[0];
